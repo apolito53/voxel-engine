@@ -3,11 +3,12 @@ import { clamp } from "./math";
 export type AudioSettings = {
   readonly enabled: boolean;
   readonly masterVolume: number;
+  readonly musicVolume: number;
   readonly sfxVolume: number;
   readonly uiVolume: number;
 };
 
-export type AudioVolumeChannel = "masterVolume" | "sfxVolume" | "uiVolume";
+export type AudioVolumeChannel = "masterVolume" | "musicVolume" | "sfxVolume" | "uiVolume";
 
 export const AUDIO_SETTINGS_STORAGE_KEY = "voxel-sandbox-audio-settings";
 export const AUDIO_VOLUME_MIN_PERCENT = 0;
@@ -17,6 +18,7 @@ export const AUDIO_VOLUME_STEP_PERCENT = 1;
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   enabled: true,
   masterVolume: 0.8,
+  musicVolume: 0.35,
   sfxVolume: 1,
   uiVolume: 0.9
 };
@@ -27,6 +29,7 @@ export function normalizeAudioSettings(value: unknown, fallback = DEFAULT_AUDIO_
   return {
     enabled: typeof source.enabled === "boolean" ? source.enabled : fallback.enabled,
     masterVolume: normalizeAudioVolume(source.masterVolume, fallback.masterVolume),
+    musicVolume: normalizeAudioVolume(source.musicVolume, fallback.musicVolume),
     sfxVolume: normalizeAudioVolume(source.sfxVolume, fallback.sfxVolume),
     uiVolume: normalizeAudioVolume(source.uiVolume, fallback.uiVolume)
   };

@@ -120,10 +120,10 @@ ignored by git.
 
 The pause workspace has persistent Settings, Inventory, Builder, and Debug tabs.
 Settings groups controls into Graphics, World & Time, Tools & HUD, Audio,
-Physics, and Experimental, with Resume always at the top. World & Time owns
-the day/night clock and cycle length; Tools & HUD holds Terraformer and core
-tuning; Audio holds Sound and Master/SFX/UI volume; Physics holds debris budgets
-and scene cleanup. Debug holds Core Aim Preview, Health Bars, and Cloud Shadow
+Physics, and Experimental, with Resume always at the top. World & Time controls
+the day/night clock and cycle length. Tools & HUD holds Terraformer and core
+tuning. Audio has the Sound toggle and Master, Music, SFX, and UI volumes.
+Physics holds debris budgets and scene cleanup. Debug holds Core Aim Preview, Health Bars, and Cloud Shadow
 Guides. Arrow keys and Home/End navigate the tab groups.
 `Debug > Cloud Shadow Guides` matches nearby cloud edges, representative
 sun rays, and sampled terrain contacts by bank color. It defaults off; the
@@ -132,6 +132,9 @@ shadow/night settings. See [the debug guide](docs/controls.md#debug).
 Audio defaults are intentionally forward in the mix so terrain, movement, and
 UI cues are audible without pushing the OS volume to nonsense territory.
 Browser audio unlocks after the first normal click or key press.
+*Between Arrivals* first plays 20–45 seconds into a world visit. Each time
+it ends, the sandbox leaves 10–20 minutes of quiet before it plays again.
+Music Volume defaults to 35%.
 Graphics settings treat distance as the clear chunk radius where the hard fog
 wall starts; the engine streams a hidden extra horizon behind the opaque band so
 far chunks vanish into atmosphere instead of popping away at the edge.

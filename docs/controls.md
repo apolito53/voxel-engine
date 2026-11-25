@@ -220,7 +220,7 @@ columns where there is enough room.
 `Audio` owns:
 
 - Sound toggle
-- Master/SFX/UI volume sliders
+- Master, Music, SFX, and UI volume sliders
 
 `Physics` owns the simulation and debris limits:
 
@@ -237,10 +237,12 @@ columns where there is enough room.
 - Allow Super Ultra Mode
 
 Quality slider or shadow-toggle edits switch the dropdown to `Custom` so built-in presets stay
-clean. `Audio > Sound` mutes or enables the procedural
-Web Audio layer, with separate master, SFX, and UI volume sliders persisted in
-local storage. Default audio levels favor audible terrain, movement, and UI
-feedback while keeping core launch sounds from dominating the mix. The
+clean. `Audio > Sound` controls the whole mix. The four volume sliders are saved
+locally. Music defaults to 35%. *Between Arrivals* plays 20–45 seconds after
+entering a world and waits a random 10–20 minutes after each performance.
+It continues in the in-world menus. If the browser blocks a due cue, the
+next click or key press starts it. Muting music or hiding the tab pauses
+both playback and the countdown. Leaving the world ends that visit's score. The
 `Physics > Despawn All Objects` button performs the drastic full cleanup:
 physics cores, loose debris VFX, and any existing rubble cover.
 The fog start distance is the clear chunk radius. Far terrain hits a short,

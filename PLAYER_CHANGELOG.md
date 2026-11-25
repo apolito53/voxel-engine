@@ -1,5 +1,10 @@
 # Player release notes
 
+## 0.26.0 - 2026-11-25
+
+- Between Arrivals now plays while you explore. The first notes arrive shortly after you enter a world, with 10–20 minutes of quiet between plays.
+- Open `Settings > Audio > Music Volume` to adjust the score independently. Switching tabs pauses the music and returning picks up where you left off.
+
 ## 0.25.3 - 2026-11-15
 
 - Gaps in leaves now form uneven, varied patches instead of a repeating grid of plus-shaped holes. Their shapes and shadows stay steady as you move.

@@ -92,8 +92,8 @@ export const TEST_GROUPS = {
     prefixes: ["bird wildlife "]
   },
   audio: {
-    description: "Persisted audio settings and volume normalization",
-    prefixes: ["audio settings "]
+    description: "Persisted audio settings, volume normalization, and world music playback",
+    prefixes: ["audio settings ", "background music "]
   },
   workers: {
     description: "Shared WorkerPool dispatch, priorities, fallback, revisions, and telemetry",

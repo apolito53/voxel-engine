@@ -9,6 +9,17 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.26.0 - 2026-11-25
+
+### Added
+
+- Stream the original *Between Arrivals* MP3 through a dedicated music gain on
+  the master bus. Each world visit starts with a 20–45 second wait, then
+  chooses a fresh 10–20 minute interval when the track ends.
+- Persist Music Volume with the existing audio preferences. Muting music,
+  hiding the page, or suspending audio preserves the track or remaining wait.
+  Leaving the world releases the stream and its timer.
+
 ## 0.25.3 - 2026-11-15
 
 ### Changed

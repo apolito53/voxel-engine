@@ -27,7 +27,7 @@ Run those checks separately when the change calls for them.
 | Nova companion | `npm.cmd run test:companion` | Pilot reactions/offset, context journal, local chat, terminal routing. Add diagnostics when event contracts change. |
 | Friendly NPCs | `npm.cmd run test:npcs` | Opt-in preference, ground navigation, terrain collision, player perception and conversation, and lifecycle. Add player and partial terrain for shared collision contracts. |
 | Bird wildlife | `npm.cmd run test:wildlife` | Sky pass ingress/exit, grounded visibility, fixed-direction travel, acceleration/caps, solo loaded-air collision and tree perches, and lifecycle. Browser checks cover rendering and live-world integration. |
-| Audio | `npm.cmd run test:audio` | Persisted audio settings/volume normalization. Browser audio unlock, actual sound, and teardown need a relevant manual/browser check. |
+| Audio | `npm.cmd run test:audio` | Persisted mix, music scheduling, suspension, gesture retry, and teardown. Check real decoding, routing, and browser audio unlock in a browser. |
 | Shared workers | `npm.cmd run test:workers` | WorkerPool priority, telemetry, dispatch, fallback, and revision guards. Add world, lighting, or partial terrain for the affected job payload/result consumer. |
 | Diagnostics and runtime helpers | `npm.cmd run test:diagnostics` | Combat/hitch logging, event bus, frame-loop pause/resume policy, timing/FPS helpers. |
 | Automation helpers | `npm.cmd run test:automation` | Avatar planning, Codex pilot input normalization, scenario/recorder helpers. This does not launch Chrome or execute a visual scenario. |

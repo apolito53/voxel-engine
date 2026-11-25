@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
 import { menuNavigationTests } from "./menuNavigation";
+import { checkWorldMusic } from "./worldMusic";
 import { runSelectedTests } from "../scripts/test_selection.mjs";
 import {
   BLOCK_DEBRIS_MAX_FRAGMENT_COUNT,
@@ -3265,6 +3266,8 @@ test("click fire mode toggles between semi and full auto", () => {
   assertEqual(formatClickFireModeShort("full"), "FULL", "hotbar copy should keep full-auto compact");
 });
 
+test("background music schedules from the track end and respects suspension, gestures, and exit", checkWorldMusic);
+
 test("audio settings normalize persisted volume controls", () => {
   assertDeepEqual(
     normalizeAudioSettings({
@@ -3276,11 +3279,14 @@ test("audio settings normalize persisted volume controls", () => {
     {
       enabled: false,
       masterVolume: 1,
+      musicVolume: 0.35,
       sfxVolume: 0,
       uiVolume: 0.25
     },
     "audio settings should preserve the toggle and clamp each volume lane"
   );
+  assertEqual(normalizeAudioSettings({ musicVolume: "0" }).musicVolume, 0, "music mute survives reload");
+  assertEqual(normalizeAudioSettings({ musicVolume: 3 }).musicVolume, 1, "music volume clamps to full scale");
   assertEqual(
     normalizeAudioSettings({ enabled: "sure" }).enabled,
     DEFAULT_AUDIO_SETTINGS.enabled,

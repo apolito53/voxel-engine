@@ -613,6 +613,8 @@ const controlHintsToggle = requireElement<HTMLInputElement>("#control-hints-togg
 const soundEnabledToggle = requireElement<HTMLInputElement>("#sound-enabled-toggle");
 const masterVolumeSlider = requireElement<HTMLInputElement>("#master-volume-slider");
 const masterVolumeValue = requireElement<HTMLElement>("#master-volume-value");
+const musicVolumeSlider = requireElement<HTMLInputElement>("#music-volume-slider");
+const musicVolumeValue = requireElement<HTMLElement>("#music-volume-value");
 const sfxVolumeSlider = requireElement<HTMLInputElement>("#sfx-volume-slider");
 const sfxVolumeValue = requireElement<HTMLElement>("#sfx-volume-value");
 const uiVolumeSlider = requireElement<HTMLInputElement>("#ui-volume-slider");
@@ -1442,6 +1444,9 @@ function wireMenuControls(): void {
   masterVolumeSlider.addEventListener("input", () => {
     setAudioVolume("masterVolume", masterVolumeSlider.value);
   }, eventListenerOptions);
+  musicVolumeSlider.addEventListener("input", () => {
+    setAudioVolume("musicVolume", musicVolumeSlider.value);
+  }, eventListenerOptions);
   sfxVolumeSlider.addEventListener("input", () => {
     setAudioVolume("sfxVolume", sfxVolumeSlider.value);
   }, eventListenerOptions);
@@ -1686,6 +1691,7 @@ function updateAudioSettings(settings: AudioSettings): void {
 function syncAudioControls(): void {
   soundEnabledToggle.checked = audioSettings.enabled;
   syncAudioSlider(masterVolumeSlider, masterVolumeValue, audioSettings.masterVolume);
+  syncAudioSlider(musicVolumeSlider, musicVolumeValue, audioSettings.musicVolume);
   syncAudioSlider(sfxVolumeSlider, sfxVolumeValue, audioSettings.sfxVolume);
   syncAudioSlider(uiVolumeSlider, uiVolumeValue, audioSettings.uiVolume);
 }
@@ -2171,6 +2177,7 @@ document.addEventListener("pointermove", noteUserActivity, eventListenerOptions)
 document.addEventListener("mousemove", noteUserActivity, eventListenerOptions);
 
 document.addEventListener("visibilitychange", () => {
+  gameAudio.setPageVisible(!document.hidden);
   noteUserActivity();
   drainFrameClockAfterIdle();
   if (document.hidden) {
@@ -2191,11 +2198,13 @@ window.addEventListener("focus", () => {
   resumeAnimationLoopAfterIdle();
 }, eventListenerOptions);
 window.addEventListener("pageshow", () => {
+  gameAudio.setPageVisible(!document.hidden);
   noteUserActivity();
   drainFrameClockAfterIdle();
   resumeAnimationLoopAfterIdle();
 }, eventListenerOptions);
 window.addEventListener("pagehide", () => {
+  gameAudio.setPageVisible(false);
   friendlyNpcs.setActive(false);
   clearPointerHoldState();
   void queueActivePlayerLocationSave(true);

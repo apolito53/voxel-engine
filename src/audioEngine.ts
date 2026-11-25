@@ -6,6 +6,7 @@ import {
 import { BLOCKS } from "./blocks";
 import type { EngineEventBus } from "./engineEvents";
 import { clamp } from "./math";
+import { WorldMusic } from "./worldMusic";
 
 type AudioCategory = "sfx" | "ui";
 type BrowserAudioContextConstructor = new () => AudioContext;
@@ -74,6 +75,10 @@ export class GameAudio {
   private readonly unsubscribers: Array<() => void> = [];
   private context: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private music: WorldMusic | null = null;
+  private inWorld = false;
+  private pageVisible = !globalThis.document?.hidden;
   private sfxGain: GainNode | null = null;
   private uiGain: GainNode | null = null;
   private settings = DEFAULT_AUDIO_SETTINGS;
@@ -92,6 +97,12 @@ export class GameAudio {
   applySettings(settings: AudioSettings): void {
     this.settings = normalizeAudioSettings(settings, this.settings);
     this.syncGainNodes();
+    this.syncMusic();
+  }
+
+  setPageVisible(visible: boolean): void {
+    this.pageVisible = visible;
+    this.syncMusic();
   }
 
   async unlockFromUserGesture(): Promise<void> {
@@ -101,6 +112,8 @@ export class GameAudio {
     if (context.state === "suspended") {
       await context.resume();
     }
+    this.syncMusic();
+    this.music?.retryFromUserGesture();
   }
 
   playUiClick(): void {
@@ -150,6 +163,10 @@ export class GameAudio {
 
   dispose(): void {
     for (const unsubscribe of this.unsubscribers.splice(0)) unsubscribe();
+    this.resetWorldMusic(false);
+    this.context?.removeEventListener("statechange", this.syncMusic);
+    this.musicGain?.disconnect();
+    this.musicGain = null;
     this.masterGain?.disconnect();
     this.sfxGain?.disconnect();
     this.uiGain?.disconnect();
@@ -164,8 +181,14 @@ export class GameAudio {
 
   private subscribeToEngineEvents(): void {
     this.unsubscribers.push(
-      this.events.on("world:loaded", () => this.playWorldLoaded()),
-      this.events.on("world:exited", () => this.playUiClick()),
+      this.events.on("world:loaded", () => {
+        this.playWorldLoaded();
+        this.resetWorldMusic(true);
+      }),
+      this.events.on("world:exited", () => {
+        this.resetWorldMusic(false);
+        this.playUiClick();
+      }),
       this.events.on("item:selected", (event) => this.playItemSelected(event.slotIndex)),
       this.events.on("palette:selected", () => this.playUiClick()),
       this.events.on("quality:changed", () => this.playUiClick()),
@@ -204,24 +227,45 @@ export class GameAudio {
     const context = new AudioContextConstructor();
     this.context = context;
     this.masterGain = context.createGain();
+    this.musicGain = context.createGain();
     this.sfxGain = context.createGain();
     this.uiGain = context.createGain();
     this.sfxGain.connect(this.masterGain);
     this.uiGain.connect(this.masterGain);
+    this.musicGain.connect(this.masterGain);
     this.masterGain.connect(context.destination);
+    context.addEventListener("statechange", this.syncMusic);
     this.syncGainNodes();
     return context;
   }
 
   private syncGainNodes(): void {
-    if (!this.context || !this.masterGain || !this.sfxGain || !this.uiGain) return;
+    if (!this.context || !this.masterGain || !this.sfxGain || !this.uiGain || !this.musicGain) return;
 
     const now = this.context.currentTime;
     const masterVolume = this.settings.enabled ? this.settings.masterVolume : 0;
     this.rampGain(this.masterGain.gain, masterVolume, now, 0.02);
+    this.rampGain(this.musicGain.gain, this.settings.musicVolume, now, 0.02);
     this.rampGain(this.sfxGain.gain, this.settings.sfxVolume, now, 0.02);
     this.rampGain(this.uiGain.gain, this.settings.uiVolume, now, 0.02);
   }
+
+  private resetWorldMusic(loaded: boolean): void {
+    this.music?.dispose();
+    this.music = null;
+    this.inWorld = loaded;
+    this.syncMusic();
+  }
+
+  private readonly syncMusic = (): void => {
+    const context = this.context;
+    const active = this.inWorld && this.pageVisible && context?.state === "running" &&
+      this.settings.enabled && this.settings.masterVolume > 0 && this.settings.musicVolume > 0;
+    if (active && !this.music && context && this.musicGain) {
+      this.music = new WorldMusic(context, this.musicGain);
+    }
+    this.music?.setActive(active);
+  };
 
   private playWorldLoaded(): void {
     this.playTone({ frequency: 220, frequencyEnd: 330, durationSeconds: 0.11, gain: UI_CONFIRM_GAIN, category: "ui", type: "sine" });

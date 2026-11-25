@@ -61,6 +61,8 @@ promoted work, not every fun idea that crosses the room.
   browser-unlocked procedural Web Audio layer, `src/audioSettings.ts` owns
   persisted Sound/Master/SFX/UI settings, and `src/main.ts` feeds it typed
   engine events plus lightweight player motion snapshots.
+- World music shipped in `v0.26.0` with *Between Arrivals*, quiet intervals
+  between plays, and a separate saved Music Volume slider.
 - Goal: add a real sound layer so movement, tools, terrain hits, material
   destruction, debris, projectiles, UI, Nova, weather, and future entities have
   readable feedback instead of the current silent prototype feel.
@@ -79,8 +81,7 @@ promoted work, not every fun idea that crosses the room.
   suspend/resume, tab visibility, device changes, and clean teardown during Vite
   reloads without leaving stale audio nodes alive.
 - Future path: ambient biome loops, day/night/weather sound beds, occlusion or
-  muffling through terrain, per-tool sound profiles, bot/entity voices or cues,
-  and optional music once the world has enough identity to deserve it.
+  muffling through terrain, per-tool sound profiles, and bot/entity voices or cues.
 - Validation shape: include unit coverage for audio settings/state helpers, a
   browser smoke test that confirms audio unlock and mute/volume behavior, a
   stress scene with many debris/material events, and a cleanup check across

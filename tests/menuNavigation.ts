@@ -142,7 +142,7 @@ export const menuNavigationTests = [
         graphics: ["quality-select", "render-distance-slider", "shadow-quality-slider", "sun-glare-slider", "sun-glare-occlusion-toggle", "cloud-shadows-toggle", "debris-shadows-toggle", "block-light-min-slider", "block-light-max-slider"],
         world: ["day-night-cycle-toggle", "time-of-day-slider", "cycle-length-slider"],
         gameplay: ["terraformer-size-slider", "core-size-slider", "core-velocity-slider", "core-bounce-slider", "core-color-slider", "core-trail-toggle", "control-hints-toggle"],
-        audio: ["sound-enabled-toggle", "master-volume-slider", "sfx-volume-slider", "ui-volume-slider"],
+        audio: ["sound-enabled-toggle", "master-volume-slider", "music-volume-slider", "sfx-volume-slider", "ui-volume-slider"],
         physics: ["physics-budget-decrease", "physics-budget-increase", "physics-budget-slider", "debris-count-slider", "ground-debris-budget-slider", "ground-debris-lifetime-slider", "ground-debris-lifetime-forever-toggle", "despawn-objects-button"],
         experimental: ["super-ultra-toggle"]
       };
