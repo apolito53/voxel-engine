@@ -71,7 +71,8 @@ For project workflow, start with [AGENTS.md](AGENTS.md). Read the current
 | Drone connections | [src/novaLinkHost.ts](src/novaLinkHost.ts), [src/novaLocalHost.ts](src/novaLocalHost.ts) | [scripts/nova-local.ts](scripts/nova-local.ts), [scripts/nova.mjs](scripts/nova.mjs), [tests/novaLink.ts](tests/novaLink.ts) |
 | Friendly NPCs, grounded roaming and greetings | [src/friendlyNpcs.ts](src/friendlyNpcs.ts) | [src/friendlyNpcNavigation.ts](src/friendlyNpcNavigation.ts), [src/friendlyNpcController.ts](src/friendlyNpcController.ts), [docs/friendly-npcs.md](docs/friendly-npcs.md) |
 | Bird wildlife and flock flight | [src/birdWildlife.ts](src/birdWildlife.ts) | [src/birdWildlifeRenderer.ts](src/birdWildlifeRenderer.ts), [docs/wildlife.md](docs/wildlife.md), [src/main.ts](src/main.ts) |
-| Procedural sound, world music and volume | [src/audioEngine.ts](src/audioEngine.ts) | [src/worldMusic.ts](src/worldMusic.ts), [src/audioSettings.ts](src/audioSettings.ts) |
+| Audio lifecycle, music and volume | [src/audioEngine.ts](src/audioEngine.ts) | [src/worldMusic.ts](src/worldMusic.ts), [src/audioSettings.ts](src/audioSettings.ts) |
+| Footing, enclosure, spatial mix and SFX | [src/soundscape.ts](src/soundscape.ts) | [src/soundMixer.ts](src/soundMixer.ts), [authoring](assets/sfx/README.md), [tests](tests/soundscape.ts) |
 | Focused tests, group ownership, selector tooling | [docs/testing.md](docs/testing.md) | [scripts/test_groups.mjs](scripts/test_groups.mjs), [scripts/test_selection.mjs](scripts/test_selection.mjs), [tests/test_selection.test.mjs](tests/test_selection.test.mjs) |
 
 ## Ownership Boundaries

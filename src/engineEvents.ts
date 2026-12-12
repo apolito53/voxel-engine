@@ -35,9 +35,15 @@ export type EngineEvents = {
   "physics:core-thrown": {
     readonly source: PhysicsCoreSource;
     readonly mode?: PhysicsCoreMode;
+    readonly position?: VoxelEventPosition;
   };
   "physics:cores-cleared": {
     readonly count: number;
+  };
+  "terrain:edited": {
+    readonly operation: "place" | "erase" | "carve";
+    readonly position: VoxelEventPosition;
+    readonly block: number;
   };
   "block:damaged": {
     readonly position: VoxelEventPosition;

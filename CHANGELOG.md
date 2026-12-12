@@ -9,6 +9,18 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.31.0 - 2026-12-12
+
+### Added
+
+- Added an [original sound bank](assets/sfx/README.md) with 148 takes, ten
+  material families, layered impacts, tool cues, interface and drone chimes.
+- Added [listener and terrain acoustics](docs/architecture.md#world-sound),
+  including loaded-only room probes, partial-block occlusion, day/night
+  wildlife, altitude and canopy wind, and quality-scaled voice pools.
+- Builder strokes report one edit. The Terraformer adds a tool sound to the
+  existing damage events. Music timing, preference keys and saves are unchanged.
+
 ## 0.30.0 - 2026-12-12
 
 ### Added

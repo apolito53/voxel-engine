@@ -1,5 +1,11 @@
 # Player release notes
 
+## 0.31.0 - 2026-12-12
+
+- Listen for the change from grass to hollow wood and loose stone. Steps, landings, placing blocks and carving have their own material sounds.
+- Enclosed spaces echo. Break a window in a stone wall to hear the wind and birds outside. At night, listen for crickets.
+- The Terraformer, both cores, menus and Nova have new sounds. Adjust the world with SFX Volume and Nova's chimes with UI Volume.
+
 ## 0.30.0 - 2026-12-12
 
 - Play with two thumbs on a phone or tablet. Move with the left stick and turn with the right. Swipe the view for a finer adjustment.

@@ -7,7 +7,7 @@ promoted work, not every fun idea that crosses the room.
 
 - Bird wildlife is implemented, with one-way high sky passes in `v0.25.1`,
   gradual acceleration, and lower solo birds that visit trees; see
-  [wildlife](docs/wildlife.md). Nesting, audio, and an ecosystem are
+  [wildlife](docs/wildlife.md). Nesting, calls tied to individual birds, and an ecosystem are
   possible later slices, with no implementation chosen yet.
 - Friendly NPC foundation is implemented in `v0.22.0`; see
   [friendly NPCs](docs/friendly-npcs.md) for behavior and current limits.
@@ -28,7 +28,7 @@ promoted work, not every fun idea that crosses the room.
   The engine is stable enough to start adding gameplay-relevant systems again.
 - Best next gameplay-feel lanes:
   1. Equipment slots and a deliberate pickup/drop loop
-  2. Sound polish/content pass
+  2. Audition the new world sounds on phones and headphones
 - Treat rigid debris, worker scheduling, and partial terrain collision as
   maintenance/watchlist areas for now. They should not steal the whole roadmap
   unless a bug makes them unavoidable.
@@ -54,37 +54,14 @@ promoted work, not every fun idea that crosses the room.
   work again; equipment slots/pickup gameplay and sound remain the current
   mainline priorities.
 
-## High Priority: Sound
+## Sound follow-up
 
-- First engine slice shipped in `v0.12.0`: `src/audioEngine.ts` owns a
-  browser-unlocked procedural Web Audio layer, `src/audioSettings.ts` owns
-  persisted Sound/Master/SFX/UI settings, and `src/main.ts` feeds it typed
-  engine events plus lightweight player motion snapshots.
-- World music shipped in `v0.26.0` with *Between Arrivals*, quiet intervals
-  between plays, and a separate saved Music Volume slider.
-- Goal: add a real sound layer so movement, tools, terrain hits, material
-  destruction, debris, projectiles, UI, Nova, weather, and future entities have
-  readable feedback instead of the current silent prototype feel.
-- Next slice should improve content quality and coverage: authored/generated
-  source assets or richer synth profiles for Terraformer carve, block
-  placement/removal, material poofs, debris hits, weather, and more distinct
-  Nova companion cues.
-- Material identity should drive sound flavor over time. Leaves can be soft and
-  airy, sand/dirt more dusty, wood snappy, stone heavy/jagged, ember hotter and
-  sharper, matching the existing material/debris personality direction.
-- Add simple positional/spatial audio for world events after the non-spatial SFX
-  path is stable. Keep listener updates tied to the player/camera, cap active
-  voices per quality setting, and pool/reuse nodes so debris storms cannot turn
-  audio into a CPU problem.
-- Browser constraints matter: audio must handle muted autoplay policies,
-  suspend/resume, tab visibility, device changes, and clean teardown during Vite
-  reloads without leaving stale audio nodes alive.
-- Future path: ambient biome loops, day/night/weather sound beds, occlusion or
-  muffling through terrain, per-tool sound profiles, and bot/entity voices or cues.
-- Validation shape: include unit coverage for audio settings/state helpers, a
-  browser smoke test that confirms audio unlock and mute/volume behavior, a
-  stress scene with many debris/material events, and a cleanup check across
-  pause, world exit, and dev reload.
+- [World sound](docs/architecture.md#world-sound) shipped in v0.31.0.
+  Try the [listening checks](docs/testing.md#sound-effects) on phone
+  speakers and headphones, especially after switching audio devices.
+- Weather, biome-specific layers and calls attached to individual wildlife
+  remain possibilities. The current wildlife calls follow daylight and
+  nearby foliage. Music follows its separate v0.26.0 schedule.
 
 ## Completed Foundation: Individual Light Sources
 
@@ -187,8 +164,7 @@ promoted work, not every fun idea that crosses the room.
   simulation, material-specific rigid behavior, and GPU motion for colliding shards.
 - Do not revive partial-mesh draw caps or rigid-debris cadence throttling; both
   were playtested and parked because the visual/feel cost was not worth it.
-- Do not keep nitpicking debris feel while the game has no sound, light tools,
-  inventory, combat loop, entities, objectives, or world interaction structure.
+- Keep the focus on the gameplay loop before polishing debris again.
   Yes, this note is here because we know exactly what we are like.
 - If this lane reopens, require a named repro/stress scene and compare against
   current Chrome logs before changing behavior.

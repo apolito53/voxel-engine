@@ -110,10 +110,9 @@ apps or rotating the screen, start a fresh gesture to move or use a tool.
   cells draw bright white, while hidden/far-side cells draw as a softer red
   ghost.
 - `F8` toggles the scripted test avatar.
-- The first-pass sound engine unlocks after the first normal click/key press and
-  plays procedural cues for UI clicks, world load/exit, item selection, core
-  shots, terrain damage/destruction, rubble activity, Nova reactions,
-  footsteps, and landings.
+- Tap, click or press a key to unlock sound. Steps and landings follow
+  the material supporting your feet. Listen for muffled sounds behind
+  terrain, echoes indoors and wind through new openings.
 
 ## Items And Blocks
 
@@ -288,7 +287,9 @@ columns where there is enough room.
 
 Quality slider or shadow-toggle edits switch the dropdown to `Custom` so built-in presets stay
 clean. `Audio > Sound` controls the whole mix. The four volume sliders are saved
-locally. Music defaults to 35%. *Between Arrivals* plays 20–45 seconds after
+locally. SFX adjusts movement, tools, impacts, wind and wildlife. UI adjusts
+menus, selections and Nova's chimes. Opening the pause menu stops the world
+effects. Music defaults to 35%. *Between Arrivals* plays 20–45 seconds after
 entering a world and waits a random 10–20 minutes after each performance.
 It continues in the in-world menus. If the browser blocks a due cue, the
 next click or key press starts it. Muting music or hiding the tab pauses

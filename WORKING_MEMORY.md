@@ -1,19 +1,19 @@
 # Working Memory
 
-v0.30.0 adds [touch play](docs/controls.md#touch-controls). Two sticks,
-swipe look, held actions and a scrollable hotbar share the existing player,
-tool and inventory paths. Look sensitivity lives under Tools & HUD.
-No world migration. [Lantern Reach](docs/terrain-art.md#art-direction)
-remains the art direction.
+v0.31.0 adds [world sound](docs/architecture.md#world-sound) to the browser
+sandbox. The [effect bank and generator](assets/sfx/README.md) cover ten
+material families, movement, tools, building, the drone, UI, wind and wildlife.
+No migration. Music timing and controls are unchanged.
 
-119 focused and 461 full engine cases passed, plus seven selector tests.
-The production build has the existing chunk-size warning. Isolated Chrome
-touch checks covered 42 viewport layouts, simultaneous fingers, terrain
-edits, item repeats, chat, NPCs, settings and a frozen tab returning to play.
-Desktop keyboard and hybrid switching passed. Physical phone feel, mobile
-Safari and native pointer lock remain unverified. See the
-[touch play checks](docs/testing.md#touch-play). Local captures and scripts
-are under `logs/visual-runs/2026-12-12-touch/`.
+All 146 focused cases passed, followed by all 467 engine cases, seven test
+selector checks and the production build. In headless Chromium, desktop and
+touch emulation entered Sunwashed Song and exercised pause, mute, resume
+and exit. The production preview played the bank and displayed v0.31.0.
+A Superflat Lab room went quiet, opened and closed with terrain edits. A
+10,000-event burst started four effects on Potato. Hiding, restoring and
+disposing the context passed. Physical phone output and mobile Safari remain
+unverified. See the [sound checks](docs/testing.md#sound-effects) and
+[touch play](docs/testing.md#touch-play).
 
 For [Firefox terrain impacts](docs/performance-hitch-logging.md#terrain-impact-hitches),
 v0.29.1 cleared measured 45 ms frames in two matched 65-impact runs.

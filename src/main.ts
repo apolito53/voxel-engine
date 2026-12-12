@@ -22,6 +22,7 @@ import {
   getTerrainImpactFragmentCount
 } from "./blockFragments";
 import { GameAudio } from "./audioEngine";
+import type { AcousticWorld } from "./soundscape";
 import {
   AUDIO_VOLUME_MAX_PERCENT,
   AUDIO_VOLUME_MIN_PERCENT,
@@ -952,6 +953,12 @@ const friendlyNpcWorld: FriendlyNpcWorld = {
     const { cx, cz } = activeWorld.toChunkCoords(x, z);
     return Boolean(activeWorld.getChunk(cx, cz));
   }
+};
+const acousticWorld: AcousticWorld = {
+  isColumnLoaded: friendlyNpcWorld.isColumnLoaded,
+  getCellCollisionBoxes: (x, y, z) => requireWorld().getCellCollisionBoxes(x, y, z),
+  getBlock: (x, y, z) => requireWorld().getBlock(x, y, z),
+  getTopBlock: (x, z) => requireWorld().getTopBlock(x, z)
 };
 const birdWildlifeWorld: BirdWildlifeWorld = {
   ...friendlyNpcWorld,
@@ -2268,6 +2275,7 @@ document.addEventListener("pointerdown", () => {
   void gameAudio.unlockFromUserGesture();
 }, eventListenerOptions);
 document.addEventListener("click", (event) => {
+  void gameAudio.unlockFromUserGesture();
   if (event.target instanceof Element && event.target.closest("button")) {
     gameAudio.playUiClick();
   }
@@ -2448,7 +2456,12 @@ function placeSelectedBlock(activePlayer: PlayerController, block: BlockId): voi
     z: hit.block.z + hit.normal.z
   };
   if (activePlayer.overlapsBlock(target.x, target.y, target.z)) return;
-  requireWorld().setBlock(target.x, target.y, target.z, block);
+  const terrain = requireWorld();
+  const before = terrain.getBlock(target.x, target.y, target.z);
+  terrain.setBlock(target.x, target.y, target.z, block);
+  if (before !== block && terrain.getBlock(target.x, target.y, target.z) === block) {
+    engineEvents.emit("terrain:edited", { operation: "place", position: target, block });
+  }
   const changedTerrainCells: ChangedTerrainCell[] = [];
   const changedTerrainCellKeys = new Set<string>();
   collectTerrainSupportInvalidationCells(target, changedTerrainCells, changedTerrainCellKeys);
@@ -2474,6 +2487,7 @@ function applyBuilderBrushAtTarget(operation: "place" | "erase"): void {
   const activeWorld = requireWorld();
   const activePlayer = requirePlayer();
   const center = getBuilderBrushCenterForTarget(hit.block, hit.normal, operation);
+  const material = operation === "place" ? getSelectedBuilderBlock() : activeWorld.getBlock(center.x, center.y, center.z);
   const changedTerrainCells: ChangedTerrainCell[] = [];
   const changedTerrainCellKeys = new Set<string>();
   const recordChangedCell = (cell: BuilderBrushCell) => {
@@ -2496,6 +2510,7 @@ function applyBuilderBrushAtTarget(operation: "place" | "erase"): void {
       });
 
   if (changedCells > 0) {
+    engineEvents.emit("terrain:edited", { operation, position: center, block: material });
     invalidateDebrisSupportForEditedCells(changedTerrainCells);
   }
   showBuilderStatus(`Builder: ${operation === "place" ? "placed" : "erased"} ${changedCells} block${changedCells === 1 ? "" : "s"}.`);
@@ -2601,6 +2616,9 @@ function applyTerraformerEdit(input: TerraformerEditInput, expectedTargetKey: st
     ).multiplyScalar(TERRAFORMER_IMPACT_SPEED)
   };
 
+  if (result.results.length > 0) {
+    engineEvents.emit("terrain:edited", { operation: "carve", position: input.point, block: result.results[0].block });
+  }
   const feedback = applyTerrainDamageFeedback(activeWorld, result.results, impact);
   recordTerrainCombatLog({
     source: TERRAFORMER_COMBAT_SOURCE,
@@ -2672,12 +2690,17 @@ function animate(): void {
     activePlayer.update(delta);
     if (activePlayer.touchInput) touchControls?.syncFlight();
     gameAudio.updatePlayerMotion(delta, {
-      active: activePlayer.active,
+      active: activePlayer.active && !worldTransitioning,
       onGround: activePlayer.onGround,
-      flying: activePlayer.flying,
+      movementMode: activePlayer.movementMode,
       speedMetersPerSecond: getPlayerSpeedMetersPerSecond(activePlayer.velocity),
-      verticalVelocity: playerVerticalVelocityBeforeUpdate
-    });
+      verticalVelocity: playerVerticalVelocityBeforeUpdate,
+      eye: camera.position,
+      feetY: activePlayer.getFeetY(),
+      yaw: activePlayer.yaw,
+      quality: qualityController.currentPresetId,
+      dayFactor: dayNightVisualState.dayFactor
+    }, acousticWorld);
     updateHeldClickActions(frameStartedAt);
     testAvatar.update(delta);
     maybeAutosavePlayerLocation(frameStartedAt);
@@ -4892,7 +4915,7 @@ function throwNovaPilotCore(): void {
     launch.position,
     launch.velocity.clone().multiplyScalar(getPhysicsCoreVelocityMultiplier(physicsCoreSettings))
   ));
-  engineEvents.emit("physics:core-thrown", { source: "nova", mode: "projectile" });
+  engineEvents.emit("physics:core-thrown", { source: "nova", mode: "projectile", position: launch.position.clone() });
 }
 
 function createPhysicsCore(position: THREE.Vector3, velocity: THREE.Vector3): PhysicsToy {

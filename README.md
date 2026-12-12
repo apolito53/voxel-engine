@@ -156,7 +156,11 @@ on-screen legend distinguishes local samples, map fade/edge guides, and inactive
 shadow/night settings. See [the debug guide](docs/controls.md#debug).
 Audio defaults are intentionally forward in the mix so terrain, movement, and
 UI cues are audible without pushing the OS volume to nonsense territory.
-Browser audio unlocks after the first normal click or key press.
+Browser audio unlocks on a tap, click or key press. Walk from grass to wood
+to hear the surface change. Carve through a wall to let outdoor sounds back
+in. The wind follows height and nearby foliage. Birds give way to crickets
+as the sky darkens. See [world sound](docs/architecture.md#world-sound)
+and the [sound authoring guide](assets/sfx/README.md).
 *Between Arrivals* first plays 20–45 seconds into a world visit. Each time
 it ends, the sandbox leaves 10–20 minutes of quiet before it plays again.
 Music Volume defaults to 35%.

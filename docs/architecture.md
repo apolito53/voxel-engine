@@ -462,6 +462,32 @@ Use unit tests for pure contracts and `npm.cmd run validate` for shared changes.
 Use Chrome for pointer lock, raw first-person input, and gameplay feel. The
 in-app browser is appropriate for DOM and basic visual smoke checks only.
 
+## World sound
+
+[GameAudio](../src/audioEngine.ts) owns the gesture-unlocked context and
+the independent Music, UI and SFX paths. [The mixer](../src/soundMixer.ts)
+decodes the [sound bank](../assets/sfx/README.md) once per context. A short
+synthesized cue covers early input and failed loads. A world visit owns one
+stereo room response. Pausing stops the effects and disconnects the room.
+Reusing it when play resumes keeps convolution setup out of the frame loop.
+Exit discards the room and the visit's music. Hiding the page stops effects
+and suspends music. The browser can still interrupt the context independently.
+
+[Acoustic probes](../src/soundscape.ts) read loaded cells and partial collision
+boxes at roughly five updates per second. Short rays estimate enclosure,
+open sky and nearby leaves. An additional ray tests the last edited block,
+so a small window can change the mix. Distant calls suggest local wildlife
+without tracking individual birds. Sources turn with the listener and lose
+treble behind walls. These are local approximations. A winding tunnel does
+not propagate sound around multiple corners.
+
+The mixer reuses filters, gains and panners for 8, 12, 16 or 24 simultaneous
+world effects by preset. Three wind and canopy loops, two wildlife voices,
+four UI voices and one music stream have separate budgets. Damage, breaks
+and rubble use short group cooldowns. A brush reports one builder edit and
+an impact carries its own fragment sounds independent of physics quality.
+No sound state is serialized into a world.
+
 ## Bolt-On Direction
 
 The most portable current seams are:
@@ -471,7 +497,7 @@ The most portable current seams are:
 - builder/admin brushes behind world get/set and target queries;
 - typed engine events and feedback consumers;
 - browser-native worker jobs returning typed buffers;
-- procedural audio behind typed engine events and simple settings;
+- [world sound](#world-sound) behind typed engine events and loaded terrain queries;
 - Nova Pilot/Terminal behind world context and command hooks.
 
 The base voxel world is still the hardest extraction target because streaming,

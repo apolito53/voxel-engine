@@ -41,6 +41,9 @@ owners and risk pointers in [CODEBASE_INDEX.md](CODEBASE_INDEX.md).
   explicit gameplay decision before introducing resource consumption. Persist
   stable item IDs and preserve older world saves. See
   [inventory and persistence](docs/architecture.md#items-inventory-and-persistence).
+- [World sound](docs/architecture.md#world-sound) follows loaded terrain and
+  actual edits. Keep material audio independent of the visible shard budget
+  so a graphics preset cannot change the perceived size of a break.
 - Menu navigation is presentation state, not saved world data. Keep tab/focus
   behavior in `menuNavigation.ts`, pause/shortcut policy in `main.ts`, and
   controls bound to their existing preference/inventory owners. See

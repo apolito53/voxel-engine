@@ -34,7 +34,7 @@ Run those checks separately when the change calls for them.
 | Nova companion | `npm.cmd run test:companion` | Pilot, context journal, chat, terminal, agent claims, inbox, host transport, camera alignment and flight clearance. See [visit checks](nova-companion.md#verification) for browser boundaries. |
 | Friendly NPCs | `npm.cmd run test:npcs` | Opt-in preference, ground navigation, terrain collision, player perception and conversation, and lifecycle. Add player and partial terrain for shared collision contracts. |
 | Bird wildlife | `npm.cmd run test:wildlife` | Sky pass ingress/exit, grounded visibility, fixed-direction travel, acceleration/caps, solo loaded-air collision and tree perches, and lifecycle. Browser checks cover rendering and live-world integration. |
-| Audio | `npm.cmd run test:audio` | Persisted mix, music scheduling, suspension, gesture retry, and teardown. Check real decoding, routing, and browser audio unlock in a browser. |
+| Audio | `npm.cmd run test:audio` | Persisted mix, [sound effects](#sound-effects), support surfaces, acoustic paths, budgets, music scheduling, gesture retry and teardown. |
 | Shared workers | `npm.cmd run test:workers` | WorkerPool priority, telemetry, dispatch, fallback, and revision guards. Add world, lighting, or partial terrain for the affected job payload/result consumer. |
 | Diagnostics and runtime helpers | `npm.cmd run test:diagnostics` | Combat/hitch logging, event bus, frame-loop pause/resume policy, timing/FPS helpers. |
 | Automation helpers | `npm.cmd run test:automation` | Avatar planning, Codex pilot input normalization, scenario/recorder helpers. This does not launch Chrome or execute a visual scenario. |
@@ -62,6 +62,22 @@ npm.cmd run test:focused -- --group inventory --filter "hotbar"
   selector does not hide another invalid selector in the same request.
 - With no arguments, `test:focused` (or `node scripts/run_tests.mjs`) runs all
   engine cases, still without the surrounding full-gate checks.
+
+## Sound effects
+
+Run `npm run test:audio` for [material, stride, room and burst checks](../tests/soundscape.ts),
+settings and music. In a browser, enter Sunwashed Song from a fresh tab.
+Verify that the first gesture starts one context, the bank decodes once,
+and the grove has wind and occasional daytime calls. Try walking on grass,
+wood and sand, then jump, crouch, slide and fly. In Superflat Lab enclose
+the player in stone, remove a block at ear height and close it again.
+Try a single carve, a large builder brush and rapid impacts. Check the
+direction of the sound as you turn. Turn the clock to night for crickets.
+
+Check UI and SFX separately, master mute, pause/resume, hiding the page,
+exit, reload and touch entry. Music should keep its independent schedule.
+Check for duplicate loops or a stale echo after resuming. Under heavy
+destruction, inspect the world voice cap and keep delayed bounces bounded.
 
 ## Discovery and selector checks
 

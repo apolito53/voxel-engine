@@ -4,6 +4,7 @@ import { menuNavigationTests } from "./menuNavigation";
 import { touchInputTests } from "./touchInput";
 import { canopyTests } from "./canopy";
 import { checkWorldMusic } from "./worldMusic";
+import { soundscapeTests } from "./soundscape";
 import { novaLinkTests } from "./novaLink";
 import { runSelectedTests } from "../scripts/test_selection.mjs";
 import {
@@ -17628,6 +17629,7 @@ function createSunGlareTestHarness() {
 tests.push(...menuNavigationTests);
 tests.push(...touchInputTests);
 tests.push(...canopyTests);
+tests.push(...soundscapeTests);
 
 await runSelectedTests(tests, process.argv.slice(2));
 
