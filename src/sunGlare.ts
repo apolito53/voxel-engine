@@ -195,6 +195,23 @@ type OcclusionResources = {
   valid: boolean;
 };
 
+// The tiny depth query still uses the real scene materials. Three selects
+// different programs for linear render targets and the screen.
+export function prepareLinearPrograms(
+  renderer: Pick<THREE.WebGLRenderer, "getRenderTarget" | "setRenderTarget">,
+  compile: () => void
+): void {
+  const previous = renderer.getRenderTarget();
+  const target = new THREE.WebGLRenderTarget(1, 1);
+  try {
+    renderer.setRenderTarget(target);
+    compile();
+  } finally {
+    renderer.setRenderTarget(previous);
+    target.dispose();
+  }
+}
+
 export class SunGlare {
   private overlay: OverlayResources | null = null;
   private occlusion: OcclusionResources | null = null;
@@ -213,6 +230,29 @@ export class SunGlare {
     private readonly renderer: THREE.WebGLRenderer,
     private readonly onFailure?: (error: unknown) => void
   ) {}
+
+  prepare(occlusion: boolean): void {
+    if (this.disposed || this.failed || this.contextLost) return;
+    try {
+      const overlay = this.overlay ??= createOverlayResources();
+      this.renderer.compile(overlay.scene, overlay.camera);
+      if (occlusion) {
+        const pass = this.occlusion ??= createOcclusionResources(overlay.geometry);
+        prepareLinearPrograms(this.renderer, () => this.renderer.compile(pass.scene, pass.camera));
+      }
+    } catch (error) {
+      this.disableAfterFailure(error);
+    }
+  }
+
+  private disableAfterFailure(error: unknown): void {
+    this.failed = true;
+    this.releaseResources();
+    console.warn("Sun glare disabled after a rendering failure.", error);
+    try { this.onFailure?.(error); } catch {
+      // Diagnostic delivery must not interrupt the scene renderer.
+    }
+  }
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, input: SunGlareInput): void {
     if (this.disposed) return;
@@ -266,12 +306,7 @@ export class SunGlare {
         overlay.material.uniforms.visibility.value = this.occlusion?.history[this.occlusion.index].texture ?? null;
         renderer.render(overlay.scene, overlay.camera);
       } catch (error) {
-        this.failed = true;
-        this.releaseResources();
-        console.warn("Sun glare disabled after a rendering failure; the original scene renderer remains available.", error);
-        try { this.onFailure?.(error); } catch {
-          // Diagnostic delivery must not interrupt the original scene renderer.
-        }
+        this.disableAfterFailure(error);
       } finally {
         renderer.setRenderTarget(target);
         renderer.setViewport(viewport);

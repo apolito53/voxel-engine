@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import {
   normalizePhysicsCoreHueDegrees,
   type PhysicsCoreSettings
@@ -18,13 +19,15 @@ export function createPhysicsCoreEmissiveColor(settings: PhysicsCoreSettings): T
 
 export function createPhysicsCoreMaterial(settings: PhysicsCoreSettings): THREE.MeshStandardMaterial {
   const color = createPhysicsCoreColor(settings);
-  return new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     color,
     roughness: 0.42,
     metalness: 0.12,
     emissive: createPhysicsCoreEmissiveColor(settings),
     emissiveIntensity: 0.85
   });
+  material.onBeforeCompile = applyPointLightLoop;
+  return material;
 }
 
 export function applyPhysicsCoreMaterialColor(

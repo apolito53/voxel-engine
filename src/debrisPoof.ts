@@ -11,19 +11,9 @@ const DEBRIS_POOF_SPEED_MIN = 0.28;
 const DEBRIS_POOF_SPEED_RANGE = 0.42;
 const DEBRIS_POOF_UPWARD_BIAS = 0.18;
 
-type DebrisPoofParticle = {
-  readonly mesh: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshBasicMaterial>;
-  readonly velocity: THREE.Vector3;
-  readonly baseScale: number;
-  readonly spin: THREE.Vector3;
-};
-
-type DebrisPoof = {
-  readonly group: THREE.Group;
-  readonly material: THREE.MeshBasicMaterial;
-  readonly particles: DebrisPoofParticle[];
-  ageSeconds: number;
-};
+// Three vec4s for origin/time, velocity/scale and color/opacity, plus spin.
+const STRIDE = 15;
+const POOF_STRIDE = DEBRIS_POOF_PARTICLES * STRIDE;
 
 export type DebrisPoofStats = {
   readonly activePoofs: number;
@@ -31,111 +21,114 @@ export type DebrisPoofStats = {
 };
 
 export class DebrisPoofRenderer {
-  private readonly particleGeometry = new THREE.IcosahedronGeometry(1, 0);
-  private readonly activePoofs: DebrisPoof[] = [];
+  private readonly births: number[] = [];
+  private readonly clock = { value: 0 };
+  private readonly data = new THREE.InstancedInterleavedBuffer(
+    new Float32Array(DEBRIS_POOF_MAX_ACTIVE * POOF_STRIDE), STRIDE
+  );
+  private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshBasicMaterial>;
 
-  constructor(private readonly scene: THREE.Scene) {}
+  constructor(private readonly scene: THREE.Scene) {
+    const geometry = new THREE.InstancedBufferGeometry();
+    const particle = new THREE.IcosahedronGeometry(1, 0);
+    geometry.setAttribute("position", particle.getAttribute("position"));
+    particle.dispose();
+    this.data.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("originTime", new THREE.InterleavedBufferAttribute(this.data, 4, 0));
+    geometry.setAttribute("driftScale", new THREE.InterleavedBufferAttribute(this.data, 4, 4));
+    geometry.setAttribute("spin", new THREE.InterleavedBufferAttribute(this.data, 3, 8));
+    geometry.setAttribute("color", new THREE.InterleavedBufferAttribute(this.data, 4, 11));
+    geometry.instanceCount = 0;
+
+    const material = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, depthWrite: false, toneMapped: false
+    });
+    material.customProgramCacheKey = () => "voxel-dust-v1";
+    material.onBeforeCompile = shader => {
+      shader.uniforms.poofTime = this.clock;
+      // Preserve the old XYZ Euler rotation, linear drift, growth and quadratic
+      // fade. All seven flecks in a burst share their birth time, not a pose.
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>
+          attribute vec4 originTime;
+          attribute vec4 driftScale;
+          attribute vec3 spin;
+          uniform float poofTime;`)
+        .replace("#include <begin_vertex>", `
+          float age = max(0.0, poofTime - originTime.w);
+          float progress = min(1.0, age / ${DEBRIS_POOF_LIFETIME_SECONDS});
+          vec3 c = cos(spin * age), s = sin(spin * age);
+          vec3 transformed = position * driftScale.w * (1.0 + 1.8 * progress);
+          transformed.xy = mat2(c.z, s.z, -s.z, c.z) * transformed.xy;
+          transformed.xz = mat2(c.y, -s.y, s.y, c.y) * transformed.xz;
+          transformed.yz = mat2(c.x, s.x, -s.x, c.x) * transformed.yz;
+          transformed += originTime.xyz + driftScale.xyz * age;
+          vColor.a *= (1.0 - progress) * (1.0 - progress);`);
+    };
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.name = "Material poofs";
+    this.mesh.renderOrder = 25;
+    this.mesh.frustumCulled = false;
+  }
+
+  prepare(renderer: Pick<THREE.WebGLRenderer, "compile">, camera: THREE.Camera): void {
+    renderer.compile(this.mesh, camera, this.scene);
+  }
 
   spawn(position: THREE.Vector3, block: number | null): void {
-    if (this.activePoofs.length >= DEBRIS_POOF_MAX_ACTIVE) {
-      this.removeAt(0);
+    if (this.births.length === DEBRIS_POOF_MAX_ACTIVE) this.removeOldest(1);
+    if (!this.births.length) this.scene.add(this.mesh);
+    const color = (block === null ? undefined : BLOCKS[block]?.color) ?? [0.62, 0.62, 0.56];
+    let offset = this.births.length * POOF_STRIDE;
+    this.births.push(this.clock.value);
+    for (let i = 0; i < DEBRIS_POOF_PARTICLES; i++) {
+      const v = createPoofParticleVelocity(i);
+      const scale = DEBRIS_POOF_BASE_SCALE + Math.random() * DEBRIS_POOF_SCALE_RANGE;
+      const spread = 0.04 + Math.random() * 0.05;
+      this.data.array.set([
+        position.x + v.x * spread, position.y + v.y * spread, position.z + v.z * spread, this.clock.value,
+        v.x, v.y, v.z, scale,
+        Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5,
+        color[0], color[1], color[2], DEBRIS_POOF_BASE_OPACITY
+      ], offset);
+      offset += STRIDE;
     }
-
-    const material = this.createPoofMaterial(block);
-    const group = new THREE.Group();
-    group.name = "Material poof";
-    group.position.copy(position);
-    group.renderOrder = 25;
-
-    const particles: DebrisPoofParticle[] = [];
-    for (let index = 0; index < DEBRIS_POOF_PARTICLES; index += 1) {
-      const mesh = new THREE.Mesh(this.particleGeometry, material);
-      mesh.name = "Material poof particle";
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 25;
-
-      const velocity = createPoofParticleVelocity(index);
-      const baseScale = DEBRIS_POOF_BASE_SCALE + Math.random() * DEBRIS_POOF_SCALE_RANGE;
-      mesh.position.copy(velocity).multiplyScalar(0.04 + Math.random() * 0.05);
-      mesh.scale.setScalar(baseScale);
-      group.add(mesh);
-      particles.push({
-        mesh,
-        velocity,
-        baseScale,
-        spin: new THREE.Vector3(
-          Math.random() - 0.5,
-          Math.random() - 0.5,
-          Math.random() - 0.5
-        ).multiplyScalar(3.5)
-      });
-    }
-
-    this.scene.add(group);
-    this.activePoofs.push({ group, material, particles, ageSeconds: 0 });
+    this.mesh.geometry.instanceCount = this.births.length * DEBRIS_POOF_PARTICLES;
+    this.data.needsUpdate = true;
   }
 
   update(deltaSeconds: number): void {
-    if (this.activePoofs.length === 0) return;
+    if (!this.births.length || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+    this.clock.value += deltaSeconds;
+    let expired = 0;
+    while (expired < this.births.length &&
+      this.clock.value - this.births[expired] >= DEBRIS_POOF_LIFETIME_SECONDS) expired++;
+    if (expired) this.removeOldest(expired);
+  }
 
-    const safeDelta = Number.isFinite(deltaSeconds) ? Math.max(0, deltaSeconds) : 0;
-    for (let index = this.activePoofs.length - 1; index >= 0; index -= 1) {
-      const poof = this.activePoofs[index];
-      if (!poof) continue;
-
-      poof.ageSeconds += safeDelta;
-      updatePoofVisual(poof, safeDelta);
-      if (poof.ageSeconds >= DEBRIS_POOF_LIFETIME_SECONDS) {
-        this.removeAt(index);
-      }
-    }
+  private removeOldest(count: number): void {
+    if (count === this.births.length) return this.clear();
+    this.data.array.copyWithin(0, count * POOF_STRIDE, this.births.length * POOF_STRIDE);
+    this.births.splice(0, count);
+    this.mesh.geometry.instanceCount = this.births.length * DEBRIS_POOF_PARTICLES;
+    this.data.needsUpdate = true;
   }
 
   getStats(): DebrisPoofStats {
-    return {
-      activePoofs: this.activePoofs.length,
-      activeParticles: this.activePoofs.reduce((sum, poof) => sum + poof.particles.length, 0)
-    };
+    return { activePoofs: this.births.length, activeParticles: this.mesh.geometry.instanceCount };
   }
 
   clear(): void {
-    for (let index = this.activePoofs.length - 1; index >= 0; index -= 1) {
-      this.removeAt(index);
-    }
+    this.scene.remove(this.mesh);
+    this.mesh.geometry.instanceCount = 0;
+    this.births.length = 0;
+    this.clock.value = 0;
   }
 
   dispose(): void {
     this.clear();
-    this.particleGeometry.dispose();
-  }
-
-  private createPoofMaterial(block: number | null): THREE.MeshBasicMaterial {
-    const definition = block === null ? undefined : BLOCKS[block];
-    const color = definition
-      ? new THREE.Color(definition.color[0], definition.color[1], definition.color[2])
-      : new THREE.Color(0.62, 0.62, 0.56);
-    const material = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: DEBRIS_POOF_BASE_OPACITY,
-      depthWrite: false,
-      depthTest: true,
-      fog: true
-    });
-    material.toneMapped = false;
-    return material;
-  }
-
-  private removeAt(index: number): void {
-    const poof = this.activePoofs[index];
-    if (!poof) return;
-
-    this.scene.remove(poof.group);
-    poof.group.clear();
-    poof.material.dispose();
-    this.activePoofs.splice(index, 1);
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
   }
 }
 
@@ -153,23 +146,4 @@ function createPoofParticleVelocity(index: number): THREE.Vector3 {
     Math.sin(angle) * radial
   );
   return velocity.normalize().multiplyScalar(DEBRIS_POOF_SPEED_MIN + Math.random() * DEBRIS_POOF_SPEED_RANGE);
-}
-
-function updatePoofVisual(poof: DebrisPoof, deltaSeconds: number): void {
-  const progress = Math.min(1, poof.ageSeconds / DEBRIS_POOF_LIFETIME_SECONDS);
-  const fade = 1 - easeOutQuad(progress);
-  poof.material.opacity = DEBRIS_POOF_BASE_OPACITY * fade;
-
-  for (const particle of poof.particles) {
-    particle.mesh.position.addScaledVector(particle.velocity, deltaSeconds);
-    particle.mesh.rotation.x += particle.spin.x * deltaSeconds;
-    particle.mesh.rotation.y += particle.spin.y * deltaSeconds;
-    particle.mesh.rotation.z += particle.spin.z * deltaSeconds;
-    particle.mesh.scale.setScalar(particle.baseScale * (1 + progress * 1.8));
-  }
-}
-
-function easeOutQuad(value: number): number {
-  const clamped = Math.min(1, Math.max(0, value));
-  return 1 - (1 - clamped) * (1 - clamped);
 }

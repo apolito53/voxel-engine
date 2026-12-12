@@ -101,6 +101,11 @@ owners and risk pointers in [CODEBASE_INDEX.md](CODEBASE_INDEX.md).
   Cloud-shadow debug guides share that live projection, gate and owned wind; sampled
   terrain contacts must honor partial geometry and reject paths through unloaded
   terrain rather than inventing a flat footprint or claiming pixel ownership.
+- Costly terrain impacts can come from shader compilation. Keep at least
+  one user of a frequently repeated effect's programs alive across short
+  gaps. Compare browser frame intervals alongside engine timers when
+  moving shader work, since queued links can stall a later frame. See
+  [the Firefox comparisons](docs/performance-hitch-logging.md#terrain-impact-hitches).
 - Partial-mesh draw caps and reduced rigid-debris solver cadence were tried
   and reverted: their visible cost outweighed the benefit. Reopen performance
   work from a named repro and fresh diagnostics; preserve the lesson before

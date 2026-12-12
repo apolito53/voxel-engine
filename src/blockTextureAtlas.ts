@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import { decodeBlockTextureArt } from "./blockTextureArt";
 import { BLOCK_TEXTURE_SELECTION_GLSL } from "./blockTextureSelection";
 import {
@@ -85,6 +86,7 @@ export function createWorldBlockMaterial(options: WorldBlockMaterialOptions = {}
   material.userData[WORLD_BLOCK_LIGHT_RANGE_UNIFORM] = blockLightLevelRange;
 
   material.onBeforeCompile = (shader) => {
+    applyPointLightLoop(shader);
     applyWorldBlockShaderPatches(shader, fogCameraPosition, dayNightTint, dayNightExposure, blockLightLevelRange);
     material.userData.shader = shader;
   };

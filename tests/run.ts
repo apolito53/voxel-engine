@@ -43,6 +43,7 @@ import {
   selectNearestLocalLightSources
 } from "../src/localLights";
 import { LocalLightRenderer } from "../src/localLightRenderer";
+import { applyPointLightLoop } from "../src/pointLightShader";
 import {
   BLOCK_COLOR_VARIANT_COUNT,
   createBlockMeshKey,
@@ -557,7 +558,7 @@ import {
   collectHitscanDebrisTargets,
   doesHitscanBeamTouchDebris
 } from "../src/hitscanDebris";
-import { getHitscanBoltLifetimeSeconds } from "../src/hitscanBoltTracer";
+import { getHitscanBoltLifetimeSeconds, HitscanBoltTracer } from "../src/hitscanBoltTracer";
 import { SUN_OFFSET, getDirectSunHorizonFade, getSolarDirection, getSunElevationDegrees } from "../src/lighting";
 import {
   appendNovaChatMessage,
@@ -5578,6 +5579,23 @@ test("local light selection keeps every nearby lamp source inside the radius", (
 
   assertEqual(selections.length, 12, "nearby lamps should not be sliced by a hidden quality budget");
   assert(selections.every((selection) => selection.sourceCount === 1), "separated lamps should stay independent");
+});
+
+test("local light programs loop over idle proxies without unrolling or changing directional shadows", () => {
+  const original = "#include <lights_fragment_begin>";
+  for (const [numPointLights, numPointLightShadows] of [[0, 0], [8, 1], [32, 0]]) {
+    const shader = { fragmentShader: original, numPointLights, numPointLightShadows };
+    applyPointLightLoop(shader);
+    if (!numPointLights || numPointLightShadows) {
+      assertEqual(shader.fragmentShader, original, "zero lights and shadow samplers keep Three's own loop");
+      continue;
+    }
+    const code = shader.fragmentShader;
+    assert(code.includes("pointLight.color") && code.includes("getPointLightInfo("), "only empty lights skip shading");
+    assert(!/#pragma unroll_loop_start\s+for [^\n]*NUM_POINT_LIGHTS/.test(code), "point lights must stay a loop");
+    assert(code.includes("RE_Direct(") && code.includes("getShadow( directionalShadowMap"), "retain the BRDF and sun shadows");
+    assert(THREE.ShaderChunk.lights_fragment_begin.includes("pointShadowMap[ i ]"), "never mutate Three's shared chunks");
+  }
 });
 
 test("local light renderer keeps a preset-stable proxy pool while overflow lamps use block light", () => {
@@ -12073,6 +12091,105 @@ test("stuck debris cleanup can override forever lifetime for trapped fragments",
   );
 });
 
+test("debris preparation compiles the live materials without spawning dust, debris or persistent batches", () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const fragments = new PhysicsFragmentInstancer(scene);
+  const poofs = new DebrisPoofRenderer(scene);
+  const effects = new HitscanBoltTracer(scene, new THREE.Texture());
+  const seen: THREE.Object3D[] = [];
+  const compiler = {
+    compile(object: THREE.Object3D, view: THREE.Camera, target?: THREE.Scene | null) {
+      assertEqual(view, camera, "prepare uses the live camera");
+      assertEqual(target, scene, "prepare uses the live lighting");
+      seen.push(object);
+      return new Set<THREE.Material>();
+    }
+  };
+  fragments.prepare(compiler, camera);
+  poofs.prepare(compiler, camera);
+  effects.prepare(compiler, camera);
+  assertEqual(seen.length, 3, "all the impact materials should be submitted");
+  assert(seen[0] instanceof THREE.InstancedMesh, "compile the instanced fragment program");
+  assertEqual(fragments.getStats().capacity, 0, "no synthetic fragment capacity");
+  assertEqual(scene.children.length, 0, "no prewarm effects in the world");
+  poofs.spawn(new THREE.Vector3(), null);
+  effects.spawn(new THREE.Vector3(), new THREE.Vector3(1, 0, 0));
+  assertEqual(scene.children[0], seen[1], "dust reuses the prepared object");
+  assertEqual(scene.children[1], seen[2], "the first flash reuses the prepared object");
+  poofs.dispose();
+  effects.dispose();
+  fragments.dispose();
+});
+
+test("debris dust keeps one GPU batch, compacts expired bursts and never revives stale slots", () => {
+  const scene = new THREE.Scene();
+  const poofs = new DebrisPoofRenderer(scene);
+  const origin = new THREE.Vector3();
+  const lifetime = getDebrisPoofLifetimeSeconds();
+  poofs.spawn(origin, BLOCK.grass);
+  const mesh = scene.children[0] as THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshBasicMaterial>;
+  const offsets = mesh.geometry.getAttribute("originTime") as THREE.InterleavedBufferAttribute;
+  const colors = mesh.geometry.getAttribute("color");
+  assertEqual(mesh.geometry.instanceCount, 7, "one full burst");
+  assertClose(colors.getX(0), BLOCKS[BLOCK.grass].color[0], 1e-6, "linear grass tint");
+  const version = offsets.data.version;
+  poofs.update(lifetime * 0.5);
+  poofs.update(Number.NaN);
+  assertEqual(offsets.data.version, version, "animation alone should not re-upload particle poses");
+  poofs.spawn(origin.setX(8), BLOCK.stone);
+  poofs.update(lifetime * 0.5);
+  assertEqual(mesh.geometry.instanceCount, 7, "younger burst should outlive the first");
+  assertClose(offsets.getX(0), 8, 0.1, "surviving particles shift to the front");
+  assertClose(offsets.getW(0), lifetime * 0.5, 1e-6, "compaction preserves birth time");
+  assertClose(colors.getY(0), BLOCKS[BLOCK.stone].color[1], 1e-6, "compaction preserves tint");
+  for (let i = 0; i < 100; i++) poofs.spawn(origin.setX(i), null);
+  assertEqual(scene.children.length, 1, "every particle shares a single render object");
+  assertEqual(mesh.geometry.instanceCount, 96 * 7, "respect the original burst budget");
+  assertClose(offsets.getX(0), 4, 0.1, "overflow evicts the oldest bursts");
+  poofs.clear();
+  poofs.spawn(origin, null);
+  assertEqual(mesh.geometry.instanceCount, 7, "a fresh world starts with only the new burst");
+  assertEqual(offsets.getW(0), 0, "the clock restarts with the batch");
+  poofs.dispose();
+  assertEqual(scene.children.length, 0, "dispose detaches the batch");
+});
+
+test("hitscan visual programs survive expiry while overlapping effects have independent tint and fade", () => {
+  const scene = new THREE.Scene();
+  const texture = new THREE.Texture();
+  const effects = new HitscanBoltTracer(scene, texture);
+  const origin = new THREE.Vector3();
+  const end = new THREE.Vector3(2, 0, 0);
+  const lifetime = getHitscanBoltLifetimeSeconds();
+  effects.spawn(origin, end, new THREE.Color(0xff0000));
+  const primary = scene.children[0];
+  const material = (primary.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material;
+  const opacity = material.opacity;
+  let disposed = 0;
+  material.addEventListener("dispose", () => disposed++);
+  effects.update(lifetime / 2);
+  effects.spawn(origin, end, new THREE.Color(0x0000ff));
+  const other = (scene.children[1].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material;
+  assert(material.color.r > material.color.b && other.color.r < other.color.b, "independent tint");
+  assert(material.opacity < other.opacity, "independent age");
+  let released = 0;
+  other.addEventListener("dispose", () => released++);
+  effects.update(lifetime);
+  assertEqual(scene.children.length, 0, "expired effects disappear");
+  assertEqual(released, 1, "the overlap allocation is released");
+  assertEqual(disposed, 0, "the primary material still owns the compiled programs");
+  effects.spawn(origin, end.setX(4), new THREE.Color(0x0000ff));
+  assertEqual(scene.children[0], primary, "reuse the entire warm group");
+  assertEqual(primary.children[0].scale.x, 4, "reset length");
+  assertEqual(primary.scale.y, 1, "reset pulse");
+  assertEqual(material.opacity, opacity, "reset fade");
+  assert(material.color.r < material.color.b, "reset tint");
+  effects.dispose();
+  assertEqual(disposed, 1, "release warm materials on teardown");
+  assertEqual(scene.children.length, 0, "no effect remains in the scene");
+});
+
 test("debris cleanup poof renders as a short-lived material-tinted burst", () => {
   const scene = new THREE.Scene();
   const poofs = new DebrisPoofRenderer(scene);
@@ -17401,6 +17518,26 @@ test("sun glare history invalidates across reset, teleport and toggles while ord
   effect.render(harness.scene, harness.camera, { ...input, occlusion: false });
   assertEqual(render(), 0, "reenabling occlusion must measure this frame rather than reuse an unoccluded value");
   effect.dispose();
+});
+
+test("sun glare shader preparation leaves the current target and history intact, even after a failed link", () => {
+  const harness = createSunGlareTestHarness();
+  let failures = 0, compiled = 0;
+  const glare = new SunGlare(harness.renderer, () => failures++);
+  harness.renderer.compile = () => {
+    compiled++;
+    if (compiled === 2) throw Error("test preparation failure");
+    return new Set<THREE.Material>();
+  };
+  glare.prepare(true);
+  assertEqual(compiled, 2, "prime the overlay and visibility shaders");
+  assertEqual(failures, 1, "report a preparation failure just once");
+  assertEqual(harness.draws.length, 0, "no frames drawn during preparation");
+  assertEqual(harness.renderer.getRenderTarget(), harness.originalTarget, "restore the previous target");
+  assertEqual(glare.snapshot().resourcesAllocated, false, "release temporary resources on failure");
+  glare.render(harness.scene, harness.camera, createTestSunGlareInput());
+  assertEqual(harness.draws.length, 1, "keep the regular world drawing");
+  glare.dispose();
 });
 
 test("sun glare fixed-size resources survive resize and release exactly once through context loss and disposal", () => {

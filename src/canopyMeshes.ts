@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import sheet from "./assets/canopy-sprigs.json";
 import { SPRIG } from "./canopyDetails";
 
@@ -82,6 +83,7 @@ export function createSprigMesh(capacity: number, uniforms: CanopyUniforms) {
     map, alphaTest: 0.5, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide
   });
   material.onBeforeCompile = shader => {
+    applyPointLightLoop(shader);
     windAndUv(shader, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vSprigLight;")
@@ -169,6 +171,7 @@ export function createFruitMesh(lantern: boolean, capacity: number, uniforms: Ca
   geometry.setAttribute("fruit", new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2));
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = shader => {
+    applyPointLightLoop(shader);
     shader.uniforms.canopyDay = uniforms.day;
     shader.uniforms.breeze = uniforms.seconds;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
@@ -215,6 +218,7 @@ export function createLooseLeafMesh(capacity: number, uniforms: CanopyUniforms) 
   geometry.setAttribute("drop", new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2));
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
+    applyPointLightLoop(shader);
     shader.uniforms.breeze = uniforms.seconds;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
       uniform float breeze;

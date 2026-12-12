@@ -9,6 +9,19 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.29.1 - 2026-12-12
+
+### Fixed
+
+- Retained one reusable impact effect across expiry gaps so Three.js keeps
+  its shader programs. Overlapping effects retain independent tint and age.
+- Kept the unshadowed point-light loop compact on lit materials and prepared
+  display and glare programs in batches at home. See the
+  [Firefox impact comparison](docs/performance-hitch-logging.md#terrain-impact-hitches).
+- Moved dust drift, spin, growth and fade into a single instanced draw per
+  view. Preserved the particle budget, Rapier cadence, collision rules and
+  durable terrain data.
+
 ## 0.29.0 - 2026-12-12
 
 ### Changed

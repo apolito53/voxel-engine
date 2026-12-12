@@ -197,11 +197,10 @@ the player's position. The renderer reorders nearby chunks in half-chunk
 steps with stable ties so worker arrival order cannot select different
 plants at the draw limit.
 
-On browsers with parallel shader compilation, loading a canopy save starts
-compiling terrain and detail materials with the active preset's light count
-before chunks arrive. The sun-glare occlusion pass uses a separate linear
-output program. Check both the first view and the first turn into the sun in
-a fresh browser profile when changing these shaders.
+The [home screen prepares shaders](performance-hitch-logging.md#terrain-impact-hitches)
+with the preset's light count. The sun-glare occlusion pass uses separate
+linear output programs. Check both the first view and the first turn into the
+sun in a fresh browser profile when changing these shaders.
 
 ## Color, previews and resources
 

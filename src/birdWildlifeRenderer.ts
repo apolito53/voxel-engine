@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import {
   BIRD_POPULATION_CAP,
   BIRD_PASS_FADE_END,
@@ -63,6 +64,7 @@ export class BirdWildlifeRenderer {
     this.geometry.setAttribute("birdOpacity", this.opacity);
     this.geometry.setAttribute("birdSky", this.sky);
     this.material.onBeforeCompile = (shader) => {
+      applyPointLightLoop(shader);
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nattribute float birdOpacity;\nattribute float birdSky;\nvarying float vBirdOpacity;\nvarying float vBirdSky;\nvarying vec3 vBirdWorldPosition;")
         .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -95,6 +97,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, birdFogFactor);
     };
     this.material.customProgramCacheKey = () => "bird-wildlife-sky-pass-v3";
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, BIRD_POPULATION_CAP * PARTS_PER_BIRD);
+    // Shader preparation runs before the first flock populates its colors.
+    this.mesh.setColorAt(0, this.color);
     this.mesh.name = "Bird bodies, faces, tails and articulated wings";
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.opacity.setUsage(THREE.DynamicDrawUsage);

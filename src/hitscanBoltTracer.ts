@@ -9,61 +9,80 @@ const HITSCAN_BOLT_FORWARD_EPSILON = 0.000001;
 const HITSCAN_BOLT_AXIS = new THREE.Vector3(1, 0, 0);
 const HITSCAN_BOLT_PLANE_ROTATIONS = [0, Math.PI / 3, Math.PI * 2 / 3] as const;
 const DEFAULT_HITSCAN_BOLT_COLOR = new THREE.Color(0x8cecff);
+const WHITE = new THREE.Color(0xffffff);
 
 type HitscanBoltInstance = {
   readonly group: THREE.Group;
-  readonly materials: THREE.Material[];
+  readonly materials: THREE.MeshBasicMaterial[];
   ageSeconds: number;
 };
 
 export class HitscanBoltTracer {
-  private readonly texture: THREE.Texture;
   private readonly cylinderGeometry = createUnitBeamCylinderGeometry();
   private readonly planeGeometry = new THREE.PlaneGeometry(1, 1);
   private readonly activeBolts: HitscanBoltInstance[] = [];
+  private readonly primary: HitscanBoltInstance;
 
-  constructor(private readonly scene: THREE.Scene) {
-    this.texture = new THREE.TextureLoader().load(HITSCAN_BOLT_TEXTURE_URL);
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly texture = new THREE.TextureLoader().load(HITSCAN_BOLT_TEXTURE_URL)
+  ) {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.wrapS = THREE.ClampToEdgeWrapping;
     this.texture.wrapT = THREE.ClampToEdgeWrapping;
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
     this.texture.generateMipmaps = false;
+    // Disposing the last material releases both faces' programs. Keep one
+    // complete effect warm across gaps, without retaining a peak-sized pool.
+    this.primary = this.createBolt();
+  }
+
+  prepare(renderer: Pick<THREE.WebGLRenderer, "compile">, camera: THREE.Camera): void {
+    renderer.compile(this.primary.group, camera, this.scene);
   }
 
   spawn(start: THREE.Vector3, end: THREE.Vector3, color: THREE.Color = DEFAULT_HITSCAN_BOLT_COLOR): void {
     const beam = createSafeBeamSegment(start, end);
     if (!beam) return;
 
+    const bolt = this.primary.group.parent ? this.createBolt() : this.primary;
+    bolt.ageSeconds = 0;
+    bolt.group.position.copy(beam.midpoint);
+    bolt.group.quaternion.setFromUnitVectors(HITSCAN_BOLT_AXIS, beam.direction);
+    bolt.materials[0].color.copy(color).lerp(WHITE, 0.12);
+    bolt.materials[1].color.copy(color).lerp(WHITE, 0.45);
+    for (const mesh of bolt.group.children) mesh.scale.x = beam.length;
+    updateBeamVisual(bolt);
+    this.activeBolts.push(bolt);
+    this.scene.add(bolt.group);
+  }
+
+  private createBolt(): HitscanBoltInstance {
     const group = new THREE.Group();
     group.name = "Hitscan energy beam";
-    group.position.copy(beam.midpoint);
-    group.quaternion.setFromUnitVectors(HITSCAN_BOLT_AXIS, beam.direction);
     group.renderOrder = 40;
 
-    const materials = this.createBeamMaterials(color);
+    const materials = this.createBeamMaterials();
     const coreMaterial = materials[0];
     const core = new THREE.Mesh(this.cylinderGeometry, coreMaterial);
     core.name = "Hitscan energy beam core";
     core.renderOrder = 40;
     core.frustumCulled = false;
-    core.scale.set(beam.length, HITSCAN_BOLT_RADIUS_METERS, HITSCAN_BOLT_RADIUS_METERS);
+    core.scale.set(1, HITSCAN_BOLT_RADIUS_METERS, HITSCAN_BOLT_RADIUS_METERS);
     group.add(core);
 
     for (let index = 0; index < HITSCAN_BOLT_PLANE_ROTATIONS.length; index += 1) {
-      const material = materials[index + 1];
-      const plane = new THREE.Mesh(this.planeGeometry, material);
+      const plane = new THREE.Mesh(this.planeGeometry, materials[1]);
       plane.name = "Hitscan energy beam texture wrap";
       plane.renderOrder = 41;
       plane.frustumCulled = false;
       plane.rotation.x = HITSCAN_BOLT_PLANE_ROTATIONS[index] ?? 0;
-      plane.scale.set(beam.length, HITSCAN_BOLT_TEXTURE_DIAMETER_METERS, 1);
+      plane.scale.set(1, HITSCAN_BOLT_TEXTURE_DIAMETER_METERS, 1);
       group.add(plane);
     }
 
-    this.activeBolts.push({ group, materials, ageSeconds: 0 });
-    this.scene.add(group);
+    return { group, materials, ageSeconds: 0 };
   }
 
   update(deltaSeconds: number): void {
@@ -91,32 +110,18 @@ export class HitscanBoltTracer {
 
   dispose(): void {
     this.clear();
+    for (const material of this.primary.materials) material.dispose();
+    this.primary.group.clear();
     this.texture.dispose();
     this.cylinderGeometry.dispose();
     this.planeGeometry.dispose();
   }
 
-  private createBeamMaterials(color: THREE.Color): THREE.Material[] {
-    const coreColor = color.clone().lerp(new THREE.Color(0xffffff), 0.12);
-    const textureColor = color.clone().lerp(new THREE.Color(0xffffff), 0.45);
-    const coreMaterial = new THREE.MeshBasicMaterial({
-      color: coreColor,
-      transparent: true,
-      opacity: 0.38,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: true,
-      fog: false,
-      side: THREE.DoubleSide
-    });
-    coreMaterial.toneMapped = false;
-
-    const textureMaterials = HITSCAN_BOLT_PLANE_ROTATIONS.map(() => {
+  private createBeamMaterials(): THREE.MeshBasicMaterial[] {
+    return [null, this.texture].map(map => {
       const material = new THREE.MeshBasicMaterial({
-        map: this.texture,
-        color: textureColor,
+        map,
         transparent: true,
-        opacity: 0.72,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         depthTest: true,
@@ -126,8 +131,6 @@ export class HitscanBoltTracer {
       material.toneMapped = false;
       return material;
     });
-
-    return [coreMaterial, ...textureMaterials];
   }
 
   private removeAt(index: number): void {
@@ -135,10 +138,10 @@ export class HitscanBoltTracer {
     if (!bolt) return;
 
     this.scene.remove(bolt.group);
-    for (const material of bolt.materials) {
-      material.dispose();
+    if (bolt !== this.primary) {
+      for (const material of bolt.materials) material.dispose();
+      bolt.group.clear();
     }
-    bolt.group.clear();
     this.activeBolts.splice(index, 1);
   }
 }

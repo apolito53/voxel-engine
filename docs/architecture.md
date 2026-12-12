@@ -137,6 +137,13 @@ Rapier cuboid bodies inside the active bubble. Overflow remains visible through
 the cheap VFX path. `PhysicsFragmentInstancer` renders both paths in shared
 block-and-shape batches.
 
+[Impact dust](../src/debrisPoof.ts) has no collision state. The CPU owns
+birth times, expiry and the 96-burst cap. A single instanced mesh carries
+seven flecks per burst. Its vertex shader derives motion and opacity from
+initial conditions and elapsed simulation time. Uploads happen when the set
+changes. See [impact rendering](performance-hitch-logging.md#terrain-impact-hitches)
+for program lifetime and preparation.
+
 Sleeping debris is wakeable. Terrain and support edits publish bounded local
 invalidation so Rapier bodies, settler-owned clumps, and detached VFX fragments
 above changed support can resume without a global scan. Cleanup protects fresh

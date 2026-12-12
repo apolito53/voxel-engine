@@ -16,6 +16,7 @@ import { LANTERN_REACH_SEED, LANTERN_REACH_SPAWN, LANTERN_REACH_TIME, REACH_TREE
 import { LocalLightRenderer } from "../src/localLightRenderer";
 import { LAMP_LIGHT_DEFINITION, selectNearestLocalLightSources } from "../src/localLights";
 import { QUALITY_PRESETS } from "../src/qualityPresets";
+import { prepareLinearPrograms } from "../src/sunGlare";
 import { createTerrainContext, generateChunkBlocks, getTerrainHeight, SUPERFLAT_WORLD_SEED } from "../src/terrain";
 import { isBlockLightOpaque, getBlockLightEmission } from "../src/voxelBlockLight";
 import { CHUNK_SIZE, WORLD_HEIGHT } from "../src/voxelConstants";
@@ -432,19 +433,19 @@ export const canopyTests = [
           return new Set<THREE.Material>();
         }
       };
-      foliage.prepare(renderer, camera, terrain, false);
+      foliage.prepare(renderer, camera, terrain);
       const count = calls.length;
       assert.equal(count, scene.children.length + 1);
       assert.equal(disposals, 0);
-      calls.length = 0;
-      foliage.prepare(renderer, camera, terrain, true);
+      prepareLinearPrograms(renderer, () => foliage.prepare(renderer, camera, terrain));
       assert.equal(calls.length, count * 2);
-      assert(calls.slice(0, count).every((obj, i) => obj === calls[i + count]));
+      assert.deepEqual(calls.slice(0, count).map(obj => (obj as THREE.Mesh).material),
+        calls.slice(count).map(obj => (obj as THREE.Mesh).material));
       assert.equal(renderer.getRenderTarget(), null);
       assert.equal(disposals, 1);
-      assert.throws(() => foliage.prepare({
+      assert.throws(() => prepareLinearPrograms(renderer, () => foliage.prepare({
         ...renderer, compile() { throw Error("interrupted"); }
-      }, camera, terrain, true), /interrupted/);
+      }, camera, terrain)), /interrupted/);
       assert.equal(renderer.getRenderTarget(), null);
       assert.equal(disposals, 2);
       terrain.dispose();

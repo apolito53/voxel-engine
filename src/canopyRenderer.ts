@@ -14,7 +14,6 @@ type Batch = {
   distance: number;
 };
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
-type ShaderCompiler = Pick<THREE.WebGLRenderer, "compile" | "getRenderTarget" | "setRenderTarget">;
 
 const distanceSquared = (a: THREE.Vector3 | Fruit, b: Fruit) =>
   (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
@@ -54,29 +53,12 @@ export class CanopyRenderer {
     }
   }
 
-  // Start shader work while saved chunks load. Three uses a separate linear
-  // output program for the sun-glare depth query. Compile both with the live
-  // light count, without rendering a frame or waiting on the GPU.
-  prepare(renderer: ShaderCompiler, camera: THREE.Camera, terrain: THREE.Material, glare: boolean): void {
+  prepare(renderer: Pick<THREE.WebGLRenderer, "compile">, camera: THREE.Camera, terrain: THREE.Material): void {
     if (!this.leaves.instanceColor) this.leaves.setColorAt(0, this.leafTint);
     const block = new THREE.Mesh(undefined, terrain);
-    const compile = () => {
+    try {
       renderer.compile(block, camera, this.scene);
       for (const mesh of this.meshes) renderer.compile(mesh, camera, this.scene);
-    };
-    try {
-      if (glare) {
-        const previous = renderer.getRenderTarget();
-        const target = new THREE.WebGLRenderTarget(1, 1);
-        try {
-          renderer.setRenderTarget(target);
-          compile();
-        } finally {
-          renderer.setRenderTarget(previous);
-          target.dispose();
-        }
-      }
-      compile();
     } finally {
       block.geometry.dispose();
     }

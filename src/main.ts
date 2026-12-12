@@ -219,7 +219,7 @@ import {
   type InventoryState
 } from "./inventory";
 import { SUN_OFFSET, getDirectSunHorizonFade, getSolarDirection } from "./lighting";
-import { SunGlare } from "./sunGlare";
+import { prepareLinearPrograms, SunGlare } from "./sunGlare";
 import { LocalLightRenderer } from "./localLightRenderer";
 import { CanopyRenderer } from "./canopyRenderer";
 import { isLanternReach, LANTERN_REACH_SEED, LANTERN_REACH_SPAWN } from "./lanternReach";
@@ -719,6 +719,8 @@ let world: VoxelWorld | null = null;
 let player: PlayerController | null = null;
 let inWorld = false;
 let worldTransitioning = false;
+let homeShaderStep = 0;
+let nextShaderStepAt = 0;
 let homeWorldListRefreshGeneration = 0;
 let songWorldId: string | undefined;
 let builderBrushSize = BUILDER_BRUSH_MIN_SIZE;
@@ -1202,6 +1204,7 @@ qualityController = new QualityController({
   superUltraToggle,
   updateSunShadowAnchor,
   onQualityChanged: (source: QualityChangeSource) => {
+    if (!inWorld) homeShaderStep = 0;
     debugHud.reset();
     minimapRenderer.reset();
     if (source === "preset") syncPhysicsBudgetToQuality();
@@ -1251,6 +1254,7 @@ function installRuntimeRenderDiagnostics(): void {
 
   renderer.domElement.addEventListener("webglcontextrestored", () => {
     sunGlare.handleContextRestore();
+    homeShaderStep = 0;
     recordRuntimeRenderDiagnostic("webgl-context-restored", {
       canvasWidth: renderer.domElement.width,
       canvasHeight: renderer.domElement.height
@@ -2941,7 +2945,61 @@ function animate(): void {
       smoothedFrameTimings
     );
   }
+  if (!inWorld && !worldTransitioning && homeShaderStep < homeShaderBatches.length && frameEndedAt >= nextShaderStepAt) {
+    prepareHomeShaders();
+    nextShaderStepAt = frameEndedAt + 250;
+  }
   scheduleNextFrame();
+}
+
+// Submit one small set of programs at a time behind the home screen. Firefox
+// can queue links without KHR_parallel_shader_compile, but the first draw
+// that needs a new program can block on the entire outstanding queue.
+const displayShaderBatches = [prepareImpactShaders, prepareTerrainShaders, prepareSceneryShaders];
+const homeShaderBatches = [
+  ...displayShaderBatches,
+  ...displayShaderBatches.map(compile => () => prepareLinearPrograms(renderer, compile))
+];
+
+function prepareHomeShaders(): void {
+  const preset = qualityController.preset;
+  if (homeShaderStep >= displayShaderBatches.length && !(preset.sunGlareOcclusion && preset.sunGlareStrength > 0)) {
+    homeShaderStep = homeShaderBatches.length;
+    return;
+  }
+  localLightRenderer.update([], preset);
+  try {
+    homeShaderBatches[homeShaderStep++]();
+  } catch (error) {
+    // Optional warmup must never stop animation or prevent a world opening.
+    homeShaderStep = homeShaderBatches.length;
+    console.warn("Shader preparation skipped. Materials will compile when drawn.", error);
+  } finally {
+    localLightRenderer.hide();
+  }
+}
+
+function prepareTerrainShaders(): void {
+  canopyRenderer.prepare(renderer, camera, worldMaterial);
+  renderer.compile(birdWildlife.object, camera, scene);
+}
+
+function prepareSceneryShaders(): void {
+  for (const object of [skybox.object, cloudLayer.object, horizonMatte.object, novaPilot.object]) {
+    renderer.compile(object, camera, scene);
+  }
+}
+
+function prepareImpactShaders(): void {
+  const partial = new THREE.Mesh(undefined, partialBlockMaterial);
+  try {
+    renderer.compile(partial, camera, scene);
+    physicsFragmentInstancer.prepare(renderer, camera);
+    debrisPoofRenderer.prepare(renderer, camera);
+    hitscanBoltTracer.prepare(renderer, camera);
+  } finally {
+    partial.geometry.dispose();
+  }
 }
 
 function scheduleNextFrame(): void {
@@ -5607,14 +5665,12 @@ async function loadWorld(worldId: string): Promise<void> {
     clearPendingPartialBlockMeshJobs();
     renderedPartialBlockRevision = -1;
     lastPartialBlockMeshUpdateMs = 0;
-    if (savedWorld.treeGeneration === "canopy" && renderer.extensions.has("KHR_parallel_shader_compile")) {
-      const preset = qualityController.preset;
-      localLightRenderer.update([], preset);
-      try {
-        canopyRenderer.prepare(renderer, camera, worldMaterial, preset.sunGlareOcclusion && preset.sunGlareStrength > 0);
-      } finally {
-        localLightRenderer.hide();
-      }
+    // A quick entry can beat the first menu frame. Prime only the immediate
+    // impact path on synchronous drivers instead of queuing every variant.
+    if (renderer.extensions.has("KHR_parallel_shader_compile")) {
+      while (homeShaderStep < homeShaderBatches.length) prepareHomeShaders();
+    } else if (homeShaderStep === 0) {
+      prepareHomeShaders();
     }
     await activeWorld.preloadSavedChunksAround(
       loadOrigin.x,
@@ -5641,6 +5697,8 @@ async function loadWorld(worldId: string): Promise<void> {
     pauseMenu.classList.add("is-hidden");
     document.body.classList.add("in-world");
     inWorld = true;
+    const preset = qualityController.preset;
+    if (preset.sunGlareStrength > 0) sunGlare.prepare(preset.sunGlareOcclusion);
     cloudLayer.reset();
     sunGlare.reset();
     cloudShadowDebug.reset();
@@ -5991,6 +6049,7 @@ function clearToys(): void {
   // Full cleanup is allowed to be heavy-handed: release the high-water instanced
   // debris batches so long stress tests do not keep oversized GPU buffers alive.
   physicsFragmentInstancer.dispose();
+  homeShaderStep = 0;
   physicsCoreTrail.clear();
   hitscanBoltTracer.clear();
   rubbleField.clear();

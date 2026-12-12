@@ -1,5 +1,10 @@
 # Player release notes
 
+## 0.29.1 - 2026-12-12
+
+- Breaking terrain should feel smoother, especially in Firefox. The game gets dust, debris and damaged blocks ready while the home screen is open.
+- Dust still swirls and fades as the ground breaks. The graphics card now animates the whole cloud together. Loose chunks keep their usual weight, bounce and collisions.
+
 ## 0.29.0 - 2026-12-12
 
 - Lantern Reach sets the art style for the whole world. Look for ferns in the shade, blue and pink bells in the meadows and golden oats at the edges of sandy washes.

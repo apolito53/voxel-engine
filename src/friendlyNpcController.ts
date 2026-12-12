@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import "./friendlyNpcs.css";
 import {
   FRIENDLY_NPC_ROSTER,
@@ -206,6 +207,7 @@ export class FriendlyNpcController {
 
   private material(color: number): THREE.MeshStandardMaterial {
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0 });
+    material.onBeforeCompile = applyPointLightLoop;
     this.materials.push(material);
     return material;
   }

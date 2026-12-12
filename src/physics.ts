@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import {
   BLOCK_FRAGMENT_COLLISION_RADIUS,
   BLOCK_FRAGMENT_COUNT,
@@ -1517,6 +1518,7 @@ export function getFragmentMaterial(block: number): THREE.MeshStandardMaterial {
     roughness: 0.88,
     metalness: 0.02
   });
+  material.onBeforeCompile = applyPointLightLoop;
   sharedFragmentMaterials.set(block, material);
   return material;
 }

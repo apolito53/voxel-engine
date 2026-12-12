@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
 import { sweepFlightVolume, type BirdWildlifeWorld } from "./birdWildlifeCollision";
 
 export const NOVA_PILOT_TOGGLE_KEY = "KeyN";
@@ -110,6 +111,7 @@ export class NovaPilot {
   private lastEscortPosition: THREE.Vector3 | null = null;
 
   constructor() {
+    this.bodyMaterial.onBeforeCompile = this.accentMaterial.onBeforeCompile = applyPointLightLoop;
     this.object = new THREE.Group();
     this.object.name = "Nova Pilot";
     this.object.visible = false;

@@ -180,8 +180,11 @@ promoted work, not every fun idea that crosses the room.
   break bursts as cheap VFX, reduced support-collider pressure, and fixed the
   detached-sleeper support bug that made debris float after the terrain below it
   changed.
+- [Impact dust and shader reuse](docs/performance-hitch-logging.md#terrain-impact-hitches)
+  shipped in v0.29.1. Compare immediate entry with time on the home screen
+  when investigating remaining first-view and first-glare stalls on Firefox.
 - Parked unless logs force it: parked sleepers, deeper workerized debris
-  simulation, material-specific rigid behavior, and GPU-owned transient VFX.
+  simulation, material-specific rigid behavior, and GPU motion for colliding shards.
 - Do not revive partial-mesh draw caps or rigid-debris cadence throttling; both
   were playtested and parked because the visual/feel cost was not worth it.
 - Do not keep nitpicking debris feel while the game has no sound, light tools,

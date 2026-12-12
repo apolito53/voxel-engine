@@ -65,6 +65,44 @@ The debug overlay and hitch logger capture:
   long tasks when the browser exposes them, and Chrome heap snapshots when
   available.
 
+## Terrain Impact Hitches
+
+In v0.29.0, Firefox recorded three startup hitches and 38 during terrain
+damage. Rendering led all 41. The 36 shorter repeat spikes had a median
+37 ms in rendering and 7 ms in physics. Match the combat event clock to
+the frame start and end times. A following low-FPS sample can include the
+previous slow frame in its RAF interval.
+
+Two fresh-profile comparisons used Firefox WebGL2, Super Ultra, a 1280×635
+viewport, 2.1 seconds at home and about 1,500 loaded chunks. Each scripted
+run made 65 impacts across a Superflat wall, eventually turning toward the
+sun. All four runs ended with 47 partial blocks and 416 removed subcells.
+These are local stress measurements. The player's Custom settings and
+world were separate.
+
+| From first impact through last | v0.29.0 | v0.29.1 |
+| --- | --- | --- |
+| Measured frames at least 45 ms | 56 / 53 | 0 / 0 |
+| Median render time on repeat impacts | 31.15 / 30.7 ms | 5.75 / 5.8 ms |
+| Median full frame on repeat impacts | 49.65 / 49.5 ms | 23.75 / 23.9 ms |
+| WebGL links from the second impact onward | 284 / 263 | 0 / 0 |
+
+One long RAF interval remained per patched run (46 and 47 ms). The
+browser can still stall at startup or when turning into the sun after
+immediate entry. Measure both RAF and JavaScript time when changing shader
+preparation. Trying to finish the batches during gameplay introduced large
+between-frame gaps.
+
+The [main loop](../src/main.ts) submits separate batches at home for the
+display and the sun's linear visibility query. With parallel compilation
+it submits outstanding batches during loading. On other drivers quick entry
+prioritizes impacts. [The light loop](../src/pointLightShader.ts) avoids
+duplicating the lighting calculation for up to 32 reserved proxies. Shadow
+samplers keep Three's original path. [Short-lived effects](../src/hitscanBoltTracer.ts)
+retain one reusable group so short gaps cannot evict the last material
+and force another link. [Dust](../src/debrisPoof.ts) renders in one draw
+per view at the same peak of 672 particles.
+
 ## Parked Optimization Dead End
 
 Do not retry partial-mesh draw capping as the next performance fix unless we

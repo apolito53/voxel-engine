@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { applyPointLightLoop } from "./pointLightShader";
+import { BLOCK } from "./blocks";
 import { getDebrisShapeGeometry, type DebrisShapeId } from "./debrisShapes";
 import { PhysicsToy, getFragmentMaterial } from "./physics";
 import { BLOCK_LIGHT_MAX_LEVEL, BLOCK_LIGHT_MIN_LEVEL, normalizeBlockLightLevel } from "./voxelBlockLight";
@@ -48,6 +50,19 @@ export class PhysicsFragmentInstancer {
 
   getStats(): PhysicsFragmentRenderStats {
     return this.stats;
+  }
+
+  prepare(renderer: Pick<THREE.WebGLRenderer, "compile">, camera: THREE.Camera): void {
+    // All blocks share this program. No batch, body or shard is spawned.
+    const prototype = new THREE.InstancedMesh(
+      new THREE.BufferGeometry(), this.getOrCreateFragmentRenderMaterial(BLOCK.grass), 1
+    );
+    try {
+      renderer.compile(prototype, camera, this.scene);
+    } finally {
+      prototype.geometry.dispose();
+      prototype.dispose();
+    }
   }
 
   setDebrisShadowsEnabled(enabled: boolean): void {
@@ -209,6 +224,7 @@ export class PhysicsFragmentInstancer {
     const blockLightLevelRange = this.blockLightLevelRange.clone();
     material.userData[FRAGMENT_BLOCK_LIGHT_RANGE_UNIFORM] = blockLightLevelRange;
     material.onBeforeCompile = (shader) => {
+      applyPointLightLoop(shader);
       applyPhysicsFragmentBlockLightShaderPatch(shader, blockLightLevelRange);
       material.userData.shader = shader;
     };
