@@ -1,5 +1,11 @@
 # Player release notes
 
+## 0.27.0 - 2026-12-12
+
+- Open Nova Terminal with Enter or F9 and choose Invite Nova to bring an agent into your world through Colony Link. On the local development server, This PC also connects directly to Codex.
+- Point at something and ask a question. Nova can see from the drone, reply while you keep playing and hover nearby for a closer look. Linked Nova flies ahead and to your right so you can see her.
+- Disconnect in the Terminal or press N during play to end the visit. Chat and commands still work offline.
+
 ## 0.26.0 - 2026-11-25
 
 - Between Arrivals now plays while you explore. The first notes arrive shortly after you enter a world, with 10–20 minutes of quiet between plays.

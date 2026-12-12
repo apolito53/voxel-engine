@@ -80,7 +80,7 @@ export const TEST_GROUPS = {
     prefixes: ["builder brush ", "admin ", "target block highlighter "]
   },
   companion: {
-    description: "Nova Pilot, context, chat, and terminal routing",
+    description: "Nova Pilot, companion link, flight, vision, context, chat, and terminal routing",
     prefixes: ["nova "]
   },
   npcs: {

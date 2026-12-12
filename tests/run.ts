@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { readFileSync } from "node:fs";
 import { menuNavigationTests } from "./menuNavigation";
 import { checkWorldMusic } from "./worldMusic";
+import { novaLinkTests } from "./novaLink";
 import { runSelectedTests } from "../scripts/test_selection.mjs";
 import {
   BLOCK_DEBRIS_MAX_FRAGMENT_COUNT,
@@ -2592,6 +2593,8 @@ test("event bus emits typed payloads and unregisters handlers", () => {
 
   assertEqual(total, 3, "unsubscribed handlers should not receive later events");
 });
+
+for (const { name, run } of novaLinkTests) test(name, run);
 
 test("nova pilot reactions turn engine events into rate-limited HUD messages", () => {
   let now = 1000;

@@ -1,10 +1,8 @@
 import * as THREE from "three";
 import { sweepFlightVolume, type BirdWildlifeWorld } from "./birdWildlifeCollision";
 import { NovaRefusal } from "./novaLinkHost";
-import type { NovaPilot } from "./novaPilot";
+import { NOVA_CLEARANCE, type NovaPilot } from "./novaPilot";
 
-// The nose extends to 0.65 m, including a pulse the whole drone fits in 0.71 m.
-const CLEARANCE = 0.71;
 const RANGE = 4;
 const LEASH = 10;
 const HOVER_SECONDS = 12;
@@ -27,9 +25,13 @@ export class NovaFlight {
     return this.pending ? "moving" : this.hover > 0 ? "hovering" : "following";
   }
 
+  escort(enabled: boolean): void {
+    this.pilot.setEscort(enabled ? this.world : undefined);
+  }
+
   private reachable(target: THREE.Vector3): boolean {
     return target.distanceTo(this.player) <= LEASH &&
-      sweepFlightVolume(this.world, this.pilot.object.position, target, CLEARANCE);
+      sweepFlightVolume(this.world, this.pilot.object.position, target, NOVA_CLEARANCE);
   }
 
   destinations() {
@@ -62,6 +64,13 @@ export class NovaFlight {
     if (this.pending || !this.reachable(this.pilot.object.position)) return;
     this.pilot.inspect(point);
     this.hover = HOVER_SECONDS;
+  }
+
+  hold(): void {
+    const object = this.pilot.object;
+    if (!this.reachable(object.position)) throw new NovaRefusal("Cannot hover here.");
+    this.follow();
+    this.focus(object.position.clone().addScaledVector(object.getWorldDirection(new THREE.Vector3()), 8));
   }
 
   update(delta: number): void {

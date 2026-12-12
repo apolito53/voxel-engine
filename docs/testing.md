@@ -24,7 +24,7 @@ Run those checks separately when the change calls for them.
 | Inventory and items | `npm.cmd run test:inventory` | Item action descriptors, containers, stable selections, hotbar lanes/scrolling, click fire mode. Add world for saved inventory metadata and menus when UI bindings change. |
 | Menus | `npm.cmd run test:menus` | Pause tabs, keyboard focus/disposal, setting location/bindings, deletion wording, release-note parsing. Add the affected setting/item group when behavior also changes. |
 | Builder and admin tools | `npm.cmd run test:builder` | Builder brushes, admin parsing/fixtures, target highlight. Terraformer belongs to partial terrain. |
-| Nova companion | `npm.cmd run test:companion` | Pilot reactions/offset, context journal, local chat, terminal routing. Add diagnostics when event contracts change. |
+| Nova companion | `npm.cmd run test:companion` | Pilot, context journal, chat, terminal, agent claims, inbox, host transport, camera alignment and flight clearance. See [visit checks](nova-companion.md#verification) for browser boundaries. |
 | Friendly NPCs | `npm.cmd run test:npcs` | Opt-in preference, ground navigation, terrain collision, player perception and conversation, and lifecycle. Add player and partial terrain for shared collision contracts. |
 | Bird wildlife | `npm.cmd run test:wildlife` | Sky pass ingress/exit, grounded visibility, fixed-direction travel, acceleration/caps, solo loaded-air collision and tree perches, and lifecycle. Browser checks cover rendering and live-world integration. |
 | Audio | `npm.cmd run test:audio` | Persisted mix, music scheduling, suspension, gesture retry, and teardown. Check real decoding, routing, and browser audio unlock in a browser. |

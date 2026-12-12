@@ -51,8 +51,8 @@ export function localNovaPlugin(): Plugin {
           !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")) {
           return send(403, { error: "Local agent only" });
         }
-        const token = /^Bearer ([A-F0-9]{32})$/.exec(req.headers.authorization ?? "");
-        const visit = token ? visits.get(token[1]) : undefined;
+        const code = /^Bearer ([A-F0-9]{32})$/.exec(req.headers.authorization ?? "")?.[1];
+        const visit = code && visits.get(code);
         if (!visit) return send(401, { error: "Invalid or expired Nova invitation" });
         try {
           let text = "";
@@ -64,18 +64,18 @@ export function localNovaPlugin(): Plugin {
           const { name, args = {} } = JSON.parse(text);
           if (typeof name !== "string" || !args || typeof args !== "object" || Array.isArray(args)) throw Error();
           if (visit.pending) return send(409, { error: "Wait for the previous request" });
-          if (visits.get(token![1]) !== visit) return send(410, { error: "Invitation closed" });
+          if (visits.get(code) !== visit) return send(410, { error: "Invitation closed" });
           const id = randomUUID();
           const timer = setTimeout(() => finish(504, { error: "Game did not respond. Check visibility." }), 10000);
           function finish(status: number, data: unknown) {
             clearTimeout(timer);
-            if (visit?.pending?.id !== id) return;
+            if (!visit || visit.pending?.id !== id) return;
             visit.pending = undefined;
             send(status, data);
           }
           visit.pending = { id, finish };
           const call: Pick<NovaCall, "id" | "name" | "args"> = { id, name, args };
-          visit.client.send("nova:call", { ...call, code: token![1] });
+          visit.client.send("nova:call", { ...call, code });
         } catch {
           send(400, { error: "Invalid Nova request" });
         }

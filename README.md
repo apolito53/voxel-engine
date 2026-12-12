@@ -114,8 +114,10 @@ ignored by git.
 - `F4` cycles quality presets
 - `F6` toggles Core Aim Preview
 - `F8` toggles the scripted test avatar
-- `Enter` or `F9` opens Nova Terminal
-- `N` toggles Nova Pilot; `B` asks Nova to throw a physics core
+- `Enter` or `F9` opens Nova Terminal for chat, commands and optional
+  [drone invitations](docs/nova-companion.md#invite-an-agent).
+- `N` toggles Nova Pilot and ends any active invitation when switched off.
+  `B` asks Nova to throw a physics core.
 - `X` despawns active physics cores
 
 The pause workspace has persistent Settings, Inventory, Builder, and Debug tabs.
@@ -289,7 +291,7 @@ For the full control map, builder tools, settings tabs, and quality presets, see
 - [docs/destruction.md](docs/destruction.md): partial-block terrain damage,
   projectile and hitscan core behavior, debris VFX, and parked rubble mechanics.
 - [docs/nova-companion.md](docs/nova-companion.md): Nova Pilot, Nova Terminal,
-  local reactions, and the future model-hook direction.
+  local reactions, agent visits, camera and flight controls.
 - [docs/performance-hitch-logging.md](docs/performance-hitch-logging.md): local
   and deployed hitch logs, browser-frame diagnostics, persistent combat damage
   logs, split physics/debris timing metrics, server markers, and visual

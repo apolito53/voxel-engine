@@ -141,7 +141,17 @@ Pause menu `Builder` opens admin build controls:
 - Spawn quick fixtures such as target, wall, platform, and pillar using the
   selected block.
 
-Nova Terminal exposes matching admin commands:
+## Nova Terminal
+
+Press `Enter` or `F9` to chat. To [invite an agent](nova-companion.md#invite-an-agent),
+select **Invite Nova**. Local development also offers **This PC** for a local
+agent and labels the hosted option **Colony Link**. Use **Copy** to share the
+invitation privately. Aim at something before sending a question to share the
+point of interest. Use **Disconnect**, leave the world, or toggle Nova off with
+`N` to end the invitation. `B` still asks Nova to throw a physics core.
+
+Admin commands stay local. Use `/chat help` to send the word “help” as chat.
+The terminal accepts the following commands.
 
 - `superflat`
 - `spawn target [block]`

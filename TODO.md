@@ -206,27 +206,22 @@ promoted work, not every fun idea that crosses the room.
 - Preserve material/HP accounting separately from visible shard count so
   graphics quality never changes gameplay value.
 
-## Future Nova Chat Hook
+## Optional Nova model and voice follow-up
 
-- First local slice is in place: `Enter` opens Nova Chat,
-  `NovaContextJournal` collects recent engine context, and `novaChat.ts`
-  produces local context-aware replies without network calls.
-- Add an optional live Nova chat path so the in-game companion can answer typed
-  player questions with a real model response instead of only canned local
-  reactions.
-- Keep API credentials out of browser code. The safe shape is a tiny
-  local/backend proxy for text chat, then a browser-safe short-lived token flow
-  if we later move to realtime voice.
-- Feed a real model the existing compact game context from the event bus
-  journal: active world name/seed, selected block, quality preset, player
-  speed/mode, recent block damage, rubble events, and frame hitches.
-- Start with explicit player-initiated chat so token usage is controlled.
-  Event-triggered autonomous commentary can stay canned or heavily rate-limited
-  until the behavior is actually fun.
-- Likely next implementation: local/backend proxy that streams Responses API
-  text into the Nova chat log.
-- Later stretch goal: Realtime API voice mode, if it still feels useful once
-  the text version proves itself.
+[Agent visits](docs/nova-companion.md) support live text and drone views when
+an invited agent is active. The following ideas remain separate.
+
+- [ ] Complete a hosted Colony Link visit after reconnecting the agent
+  connector. Verify the driver claim, drone PNG, in-game reply and disconnect
+  against a disposable browser world.
+
+- Evaluate an opt-in backend that streams Responses API text when a player
+  asks a question without an agent present. Keep credentials on the backend,
+  make costs explicit and leave automatic commentary off by default.
+- Decide which compact event journal details a player could opt into sharing.
+  Candidates include world name and seed, selected block, quality preset,
+  movement mode and speed, recent damage, rubble and frame hitches.
+- Revisit realtime voice after text playtesting. Use short-lived credentials.
 
 Official docs to re-check before implementation:
 - Responses streaming: https://developers.openai.com/api/docs/guides/streaming

@@ -1783,6 +1783,8 @@ body.controls-hidden #hud {
 }
 
 .nova-chat-log {
+  scrollbar-color: rgba(157, 207, 240, 0.52) transparent;
+  scrollbar-width: thin;
   display: grid;
   gap: 8px;
   max-height: clamp(76px, calc(100dvh - 290px), 260px);

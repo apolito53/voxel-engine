@@ -63,16 +63,17 @@ export class NovaLink {
 
   private release(): void {
     this.context.flight.follow();
+    this.context.flight.escort(false);
     this.driver = undefined;
     this.context.changed();
   }
 
   close(): void {
     this.closed = true;
+    this.release();
     this.frame = undefined;
     this.questions.length = this.events.length = 0;
     this.receipts.clear();
-    this.release();
   }
 
   update(delta: number): void {
@@ -126,9 +127,9 @@ export class NovaLink {
       instructions: "Claim to see the inbox and camera. Check nova_observe for questions, read nova_vision, " +
         "then nova_say to player with replyTo. Renew with nova_claim before expiry. " +
         "nova_move uses nearby x,y tiles from nova_look (world x,z at current altitude). " +
-        "Only status, claim, release, observe, look, vision, events, say and move are supported."
+        "Use status, claim, release, observe, look, vision, events, say and move. Local CLI also supports hold, follow and wait."
     } };
-    if (name === "nova_claim" || name === "nova_release" || name === "nova_say" || name === "nova_move") {
+    if (["nova_claim", "nova_release", "nova_say", "nova_move", "nova_hold", "nova_follow"].includes(name)) {
       guard(args.worldEpoch === worldEpoch, "World changed. Read nova_status.");
     }
     if (name === "nova_claim") {
@@ -140,10 +141,12 @@ export class NovaLink {
       // The relay increments once *after* a successful claim, including renewals.
       this.generation = driverGeneration + 1;
       this.driver = { id: connectionId, generation: this.generation, until: this.now() + DRIVER_MS };
+      context.flight.escort(true);
       context.changed();
       return { value: { worldEpoch, control: { owner: "mcp:nova", expires: this.driver.until } } };
     }
     if (name === "nova_release") {
+      guard(driverGeneration >= this.generation, "Stale release");
       if (this.driver) this.requireDriver(call);
       this.generation = Math.max(this.generation, driverGeneration + 1);
       this.release();
@@ -152,7 +155,7 @@ export class NovaLink {
     if (name === "nova_look") {
       guard(state === "playing", "Resume the visible world to look.");
       return { value: { worldEpoch, ...context.look(), tiles: context.flight.destinations(),
-        coordinates: "Choose x,y from tiles. Centers are (x+0.5, drone altitude, y+0.5). Hover 12s then follow." } };
+        tileGuide: "Choose x,y from tiles. Centers are (x+0.5, drone altitude, y+0.5). Hover 12s then follow." } };
     }
     const driver = this.requireDriver(call);
     if (name === "nova_observe") return { value: {
@@ -177,7 +180,8 @@ export class NovaLink {
       return { value: { worldEpoch, ...NOVA_VIEW, scene, messageId: frame?.messageId ?? null,
         source: frame ? "at question" : "live" }, image };
     }
-    guard(name === "nova_say" || name === "nova_move", "Unsupported drone action. Read nova_status.");
+    guard(["nova_say", "nova_move", "nova_hold", "nova_follow"].includes(name),
+      "Unsupported drone action. Read nova_status.");
     const id = string(args.requestId);
     const payload = JSON.stringify([name, args.to, args.text, args.replyTo, args.x, args.y, args.mode]);
     const prior = this.receipts.get(id);
@@ -200,6 +204,12 @@ export class NovaLink {
       this.record("delivered", id, text, question?.id);
       value = { accepted: true, id, state: "delivered", replyTo: question?.id };
       context.changed();
+    } else if (name === "nova_hold" || name === "nova_follow") {
+      guard(state === "playing", "Resume the visible world to fly.");
+      if (name === "nova_hold") context.flight.hold();
+      else context.flight.follow();
+      this.record(context.flight.mode, id);
+      value = { accepted: true, id, state: context.flight.mode };
     } else {
       guard(state === "playing", "Resume the visible world to fly.");
       guard(typeof args.x === "number" && typeof args.y === "number" &&

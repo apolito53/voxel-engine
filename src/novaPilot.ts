@@ -1,7 +1,10 @@
 import * as THREE from "three";
+import { sweepFlightVolume, type BirdWildlifeWorld } from "./birdWildlifeCollision";
 
 export const NOVA_PILOT_TOGGLE_KEY = "KeyN";
 export const NOVA_PILOT_THROW_KEY = "KeyB";
+// The nose extends to 0.65 m. Include the expansion during a pulse.
+export const NOVA_CLEARANCE = 0.71;
 
 const NOVA_PILOT_ORBIT_RADIUS = 4.6;
 const NOVA_PILOT_FORWARD_DRIFT = 2.4;
@@ -101,6 +104,10 @@ export class NovaPilot {
   private pulseStrength = 0;
   private enabled = false;
   private focus: THREE.Vector3 | null = null;
+  private readonly escortHeading = new THREE.Vector3();
+  private escortHold = 0;
+  private escort?: BirdWildlifeWorld;
+  private lastEscortPosition: THREE.Vector3 | null = null;
 
   constructor() {
     this.object = new THREE.Group();
@@ -137,6 +144,7 @@ export class NovaPilot {
 
   setActive(active: boolean, playerPosition: THREE.Vector3, playerForward: THREE.Vector3, world: NovaPilotWorld): void {
     this.focus = null;
+    this.setEscort(undefined);
     this.enabled = active;
     this.object.visible = active;
     if (!active) {
@@ -175,9 +183,46 @@ export class NovaPilot {
     this.pulseStrength = Math.max(this.pulseStrength, Math.max(0, strength));
   }
 
+  setEscort(world: BirdWildlifeWorld | undefined): void {
+    if (this.escort === world) return;
+    this.escort = world;
+    this.escortHold = 0;
+    this.lastEscortPosition = null;
+    this.escortHeading.set(0, 0, 0);
+  }
+
+  private escortPosition(delta: number, player: THREE.Vector3, direction: THREE.Vector3, world: BirdWildlifeWorld): void {
+    const heading = this.escortHeading;
+    const forward = flattenForward(direction);
+    if (!heading.lengthSq()) heading.copy(forward);
+    // Keep the perch still when the player turns to look straight at Nova.
+    const toward = this.steering.subVectors(this.object.position, player);
+    const distance = toward.length();
+    if (distance > 1.5 && distance < 6 && toward.normalize().dot(direction) > 0.98) this.escortHold = 1.6;
+    else this.escortHold = Math.max(0, this.escortHold - delta);
+    if (!this.escortHold) heading.copy(forward);
+    // Check the entire ring and bob, including adjacent uphill cells. Try
+    // a closer spot under trees before falling back to normal ridge clearance.
+    const spot = this.desiredPosition;
+    const right = this.steering.crossVectors(heading, up);
+    const bob = 0.14;
+    for (const scale of [1, 0.7, 0.5]) {
+      spot.copy(player).addScaledVector(heading, 3.6 * scale).addScaledVector(right, 2.2 * scale);
+      for (let rise = 0; rise <= 1.5; rise += 0.5) {
+        spot.y = player.y + 1.15 + rise;
+        if (sweepFlightVolume(world, spot, spot, NOVA_CLEARANCE + bob)) {
+          spot.y += Math.sin(this.timeSeconds * NOVA_PILOT_BOB_SPEED) * bob;
+          return;
+        }
+      }
+    }
+    spot.y = Math.max(spot.y, (world.getColumnTopHeight(spot.x, spot.z) ?? 0) + NOVA_CLEARANCE);
+  }
+
   /** A linked inspection owns only the drone. Leave the player's aim and inputs alone. */
   inspect(point: THREE.Vector3 | null): void {
     this.focus = point?.clone() ?? null;
+    this.lastEscortPosition = null;
     if (point) {
       this.velocity.set(0, 0, 0);
       this.object.lookAt(point);
@@ -193,24 +238,30 @@ export class NovaPilot {
       this.face(playerPosition, playerForward);
       return;
     }
-    this.desiredPosition.copy(
-      getNovaPilotDesiredPosition(
-        playerPosition,
-        playerForward,
-        world.highestSolidY(playerPosition.x, playerPosition.z),
-        this.timeSeconds
-      )
-    );
-    // The first pass uses the player's terrain column so Nova tracks the
-    // player smoothly. This second, cheap column check keeps the actual orbit
-    // point from clipping into a ridge beside the player.
-    this.desiredPosition.y = Math.max(
-      this.desiredPosition.y,
-      world.highestSolidY(this.desiredPosition.x, this.desiredPosition.z) + NOVA_PILOT_GROUND_CLEARANCE
-    );
+    if (this.escort) {
+      this.escortPosition(delta, playerPosition, playerForward, this.escort);
+    } else {
+      this.desiredPosition.copy(getNovaPilotDesiredPosition(
+        playerPosition, playerForward, world.highestSolidY(playerPosition.x, playerPosition.z), this.timeSeconds
+      ));
+      this.desiredPosition.y = Math.max(
+        this.desiredPosition.y,
+        world.highestSolidY(this.desiredPosition.x, this.desiredPosition.z) + NOVA_PILOT_GROUND_CLEARANCE
+      );
+    }
 
     const blend = 1 - Math.exp(-NOVA_PILOT_STEERING_RESPONSE * delta);
+    // Carry the player's translation during boosted flight, while damping the
+    // relative offset independently. Never feed boost velocity to core throws.
+    if (this.escort) {
+      if (this.lastEscortPosition) {
+        this.steering.subVectors(playerPosition, this.lastEscortPosition);
+        this.object.position.add(this.steering);
+      }
+      (this.lastEscortPosition ??= new THREE.Vector3()).copy(playerPosition);
+    }
     this.steering.copy(this.desiredPosition).sub(this.object.position);
+    if (this.escort) this.steering.multiplyScalar(2.4);
     const targetVelocity = this.steering.clampLength(0, NOVA_PILOT_MAX_SPEED);
     this.velocity.lerp(targetVelocity, blend);
     this.object.position.addScaledVector(this.velocity, delta);
@@ -223,7 +274,7 @@ export class NovaPilot {
     this.aimDirection.copy(normalizeOrFallback(playerForward, fallbackForward));
     this.lookTarget
       .copy(playerPosition)
-      .addScaledVector(this.aimDirection, 7)
+      .addScaledVector(this.aimDirection, this.escort ? 14 : 7)
       .addScaledVector(up, 0.4);
     this.object.lookAt(this.focus ?? this.lookTarget);
     this.object.rotateZ(Math.sin(this.timeSeconds * 2.1) * 0.08);

@@ -9,6 +9,10 @@ owners and risk pointers in [CODEBASE_INDEX.md](CODEBASE_INDEX.md).
   second consumer earns the cost. See the architecture's
   [design posture](docs/architecture.md#design-posture) and
   [bolt-on direction](docs/architecture.md#bolt-on-direction).
+- [Nova invitations](docs/nova-companion.md#invite-an-agent) grant a visit
+  to the drone alone. Keep the terminal command parser, player controls and
+  saves outside the agent interface. Scope claims, inbox and camera frames to
+  one invitation so late calls cannot carry over to a new world.
 - Friendly NPCs begin as a bounded, transient per-visit population. Navigation
   reads loaded terrain and surviving partial collision boxes through a small
   query boundary; missing chunks are impassable. Keep simulation, presentation,

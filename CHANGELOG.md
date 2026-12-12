@@ -9,6 +9,18 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.27.0 - 2026-12-12
+
+### Added
+
+- Opt-in, visit-scoped Nova drone control over Colony Link or a development-only
+  loopback bridge. Keep commands local, fence stale claims and worlds, deduplicate
+  replies, and retain a bounded question inbox independently of engine diagnostics.
+- Render 768×432 personal PNGs on demand and at question time. Align the nose
+  with the drone sightline. Add an escort formation, temporary hover and short
+  horizontal flights with loaded-terrain checks and outcome events.
+- Add a [local CLI and protocol guide](docs/nova-companion.md#local-agent).
+
 ## 0.26.0 - 2026-11-25
 
 ### Added

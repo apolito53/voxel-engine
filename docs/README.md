@@ -14,7 +14,7 @@ This folder keeps the living design notes out of the project front door.
 - [destruction.md](destruction.md): partial-block damage, cores, debris VFX, and
   parked rubble mechanics.
 - [nova-companion.md](nova-companion.md): Nova Pilot, Nova Terminal, local
-  reactions, and future model-hook notes.
+  reactions, agent invitations, drone view and flight.
 - [friendly-npcs.md](friendly-npcs.md): friendly wanderers, bounded local
   navigation, greetings, world lifecycle, and verification hooks.
 - [wildlife.md](wildlife.md): ambient bird flocks, flight, terrain queries,

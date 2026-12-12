@@ -96,7 +96,8 @@ export class NovaInvitation {
     this.reactions.linked = linked;
     toggle.textContent = this.host ? "Disconnect" : development ? "Colony Link" : "Invite Nova";
     copy.hidden = !this.code;
-    heading.textContent = this.code ? this.code.match(/.{4}/g)!.join("-") : development ? "Invite Nova" : "Colony Link";
+    heading.textContent = linked && this.link?.claimed ? local ? "This PC" : "Colony Link"
+      : this.code ? this.code.match(/.{4}/g)!.join("-") : development ? "Invite Nova" : "Colony Link";
     status.textContent = linked
       ? (this.link?.claimed ? "Nova connected" : "Invitation open") + (pending ? " · " + pending + " waiting" : "")
       : this.host ? "Connecting…" : "Local chat + commands";
@@ -114,7 +115,10 @@ export class NovaInvitation {
         ? "Join my Voxel drone on local port " + location.port + " with invitation " + code : code);
       if (this.code === code) this.ui.note.textContent = "Code copied. Paste it into your conversation with Nova.";
     } catch {
-      if (this.code === code) this.ui.note.textContent = "Select and copy the code above.";
+      if (this.code === code) {
+        this.ui.heading.textContent = code;
+        this.ui.note.textContent = "Select and copy the code above.";
+      }
     }
   }
 }
