@@ -160,7 +160,10 @@ Terrain lighting has several layers with different costs:
 
 The [canopy renderer](../src/canopyRenderer.ts) reads visible, resident chunks
 on the main thread. It rebuilds details on chunk revision changes and drops
-them on stream-out or world exit. These decorations have no saved state,
+them on stream-out or world exit. [Meadow cover](terrain-art.md#meadow-cover)
+follows the current column regardless of tree generator version. Camera
+movement changes the visible selection without regenerating those details.
+These decorations have no saved state,
 collision, HP or support. Only their underlying voxels participate in edits.
 Nearby Lantern Ash pods can borrow unused light slots after Lamp selection.
 Their unshadowed glow adds no voxel-light sources or extra shadow maps.
@@ -382,6 +385,12 @@ Pass this value to [worker and fallback generation](../src/chunkJobs.ts) and
 include it in the terrain cache key. The [Lantern Reach](../src/lanternReach.ts)
 override additionally requires the Floating Islands profile and exact seed.
 Its first arrival pose and clock yield to the saved player position and time.
+
+[Sunwashed Song](controls.md#world-flow) is an ordinary Varied Terrain
+seed. The registry uses it for the `default` slot only when starting an
+empty library with no edited default chunks. Leave existing metadata
+alone and recover a missing default beside older data using Classic.
+The home painting uses the same newest-first save list as the world menu.
 
 ## Friendly NPCs
 

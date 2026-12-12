@@ -9,7 +9,8 @@ This folder keeps the living design notes out of the project front door.
   decisions that are too detailed for the root codebase index.
 - [controls.md](controls.md): movement, item/block lanes, builder tools,
   settings, debug keys, and quality presets.
-- [Terrain art](terrain-art.md) covers Sunwashed materials, canopy trees,
+- [Terrain art](terrain-art.md#art-direction) covers the Lantern Reach art
+  direction, Sunwashed materials, canopy trees, meadow cover,
   [editable foliage](../assets/terrain/canopy/README.md), connected patterns,
   atlas export, palette ownership and textured previews.
 - [destruction.md](destruction.md): partial-block damage, cores, debris VFX, and

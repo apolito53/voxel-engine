@@ -9,6 +9,24 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.29.0 - 2026-12-12
+
+### Changed
+
+- Adopted [Lantern Reach](docs/terrain-art.md#art-direction) as the visual
+  direction alongside Sunwashed terrain. Expanded the editable sprig sheet
+  from 24 to 40 drawings and added the layered Sunwashed Song painting.
+- Extended wind and leaf fall to the original Leaves and added shorter sprays
+  to Bush. Generated worlds now derive meadow cover from exposed soil, seed,
+  shade and edits independently of the saved tree generator. Superflat stays clear.
+- Reprioritized the existing instance batches at half-chunk intervals with
+  stable spatial ties. Small plants fade with the same player distance in
+  the color, depth and distance passes.
+- Fresh save libraries start in ordinary Varied Terrain with seed
+  `sunwashed-song`. The [home shortcut](docs/controls.md#world-flow) opens the
+  newest matching canopy save or creates one. Existing worlds and orphaned
+  Classic chunk snapshots retain their generation rules.
+
 ## 0.28.0 - 2026-12-12
 
 ### Added

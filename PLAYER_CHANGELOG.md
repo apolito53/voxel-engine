@@ -1,5 +1,11 @@
 # Player release notes
 
+## 0.29.0 - 2026-12-12
+
+- Lantern Reach sets the art style for the whole world. Look for ferns in the shade, blue and pink bells in the meadows and golden oats at the edges of sandy washes.
+- Choose Sunwashed Song on the home screen for a morning walk among all three trees. It opens your most recent matching save or creates one if you haven't visited yet. Lantern Reach still starts a new sunset world.
+- Older worlds get the moving foliage too. Your trees, terrain and builds stay where you left them. Superflat Lab keeps its clear floor.
+
 ## 0.28.0 - 2026-12-12
 
 - Choose Lantern Reach on the home screen to create a new world just before sunset. Follow the three mossy paths down from the overlook. Watch the Lantern Ash as the sun sets.

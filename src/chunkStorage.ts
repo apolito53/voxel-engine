@@ -31,8 +31,8 @@ const CHUNKS_STORE = "chunks";
 const CHUNK_WORLD_INDEX = "worldId";
 const ACTIVE_WORLD_KEY = "active-world";
 const DEFAULT_WORLD_ID = "default";
-const DEFAULT_WORLD_NAME = "Default World";
-const DEFAULT_WORLD_SEED = "";
+// An ordinary Varied Terrain seed with all three trees on the first walk.
+export const SUNWASHED_SONG = { name: "Sunwashed Song", seed: "sunwashed-song" } as const;
 const VARIED_TERRAIN_PROFILE_INTRODUCED_AT = Date.UTC(2026, 4, 25, 4, 31, 0);
 const CHUNK_BYTE_LENGTH = CHUNK_SIZE * WORLD_HEIGHT * CHUNK_SIZE;
 const LEGACY_CHUNK_BYTE_LENGTH = CHUNK_SIZE * LEGACY_WORLD_HEIGHT * CHUNK_SIZE;
@@ -745,12 +745,17 @@ export class WorldRegistry {
     const defaultWorld = await this.database.getWorld(DEFAULT_WORLD_ID);
     if (defaultWorld) return;
 
+    // A missing registry entry can still have old unseeded chunk snapshots.
+    // Only a clean start gets the new seed. Never reinterpret surviving edits.
+    const fresh = !(await this.database.listWorlds()).length &&
+      !(await this.database.listChunkKeys(DEFAULT_WORLD_ID)).length;
     const now = Date.now();
     await this.database.putWorld({
       id: DEFAULT_WORLD_ID,
-      name: DEFAULT_WORLD_NAME,
-      seed: DEFAULT_WORLD_SEED,
-      terrainProfile: "classic",
+      name: fresh ? SUNWASHED_SONG.name : "Default World",
+      seed: fresh ? SUNWASHED_SONG.seed : "",
+      terrainProfile: fresh ? "varied" : "classic",
+      treeGeneration: fresh ? "canopy" : "legacy",
       createdAt: now,
       updatedAt: now,
       dayNightState: createSavedDayNightState(undefined, now),

@@ -13,13 +13,19 @@ const source = name => readFile(`${root}/${name}.pixel.json`, "utf8").then(JSON.
 const studies = await Promise.all(["honey-sprays", "lantern-sprays", "veil-sprays"].map(source));
 const ramps = studies.map(doc => doc.palette);
 const herbs = ["#21342d","#3b522b","#536627","#6f872e","#90a133","#b5c64d","#d9dc68","#f6ed98","#fff8d5"];
+const understory = ["#1e3834","#21342d","#2b4e32","#3b522b","#386831","#508337","#74a037","#95bb39"];
 const petals = [
   ["#a83529","#fa6534","#ffb741","#ffee8e"],
   ["#886442","#ddd4a8","#ffffe9","#ffd837"],
   ["#362857","#9364b4","#ebb4e7","#ffe3a5"],
   ["#b75d17","#f49c19","#ffdf58","#fff5a8"]
 ];
-const palette = [...new Set([...ramps.flat(), ...herbs, ...petals.flat()])];
+const oats = ["#886442", "#bc8137", "#e2ad50", "#fedc67", "#fff5a8"];
+const bells = [
+  ["#362857", "#5748a2", "#8075d9", "#a5c7ff", "#ecf6ff"],
+  ["#362857", "#9364b4", "#ebb4e7", "#ffe3a5", "#ffffe9"]
+];
+const palette = [...new Set([...ramps.flat(), ...herbs, ...petals.flat(), ...oats, ...bells.flat()])];
 const ink = color => parseInt(color.slice(1) + "ff", 16);
 
 function paint(id) {
@@ -30,7 +36,7 @@ function paint(id) {
   };
   const group = Math.floor(id / 4);
   const hanging = group === 2 || group === 3;
-  const ramp = ramps[group] ?? herbs;
+  const ramp = group === 6 ? understory : ramps[group] ?? herbs;
   const pixels = new Array(32 * 64).fill(0);
   function dot(x, h, tone) {
     x = Math.round(x);
@@ -87,6 +93,71 @@ function paint(id) {
         }
       }
     }
+  } else if (group === 6 || group === 7) {
+    // Round leaf pairs on the old green crowns. In shade a low arching
+    // fern uses much narrower leaflets, alternating along the midrib.
+    const fern = group === 7;
+    for (const branch of [-2, 2, 0, 1, -1]) {
+      const length = 48 - Math.abs(branch) * 8 + random() * 10;
+      const bend = branch * 5 + random() * 3 - 1.5;
+      const lean = random() * 3 - 1.5;
+      const light = random() * 1.4 - (fern ? 1 : 0);
+      for (let j = 0; j < length; j++) {
+        const t = j / length;
+        const x = 15.5 + bend * t + lean * Math.sin(t * 4);
+        const y = fern ? j * (1.39 - t * (0.42 + 0.19 * Math.abs(branch))) : j;
+        const tone = (fern ? 0.8 + t * 2.7 : 0.3 + t * 2.1) + light;
+        if (fern && j > 0) dot(x, y - 1, tone - 1);
+        dot(x, y, tone - 1);
+        if (j < 5 || j % (fern ? 3 : 8)) continue;
+        const span = Math.min(1, (1.09 - t) * 3.5);
+        for (const side of [-1, 1]) {
+          const run = (fern ? 3 + random() * 3 : 4 + random() * 3) * span;
+          const rise = (fern ? 2 : 4 + random() * 6) * span;
+          blade(x, y + (side === 1 ? 1 : 0), side * run + bend / 5, rise, fern ? 0.85 : 2.3, tone);
+        }
+      }
+    }
+  } else if (group === 8 || group === 9) {
+    const grain = group === 8;
+    // Low blades tie the tall heads to the turf.
+    for (let j = 0; j < 13; j++) {
+      const sign = j % 2 ? -1 : 1;
+      blade(13 + random() * 5, 0, sign * (3 + random() * 11), 6 + random() * 23, grain ? 1 : 2, 1 + random() * 2);
+    }
+    const stems = grain ? [[-2, 2, -1, 1, 0], [-2, 2, 0], [-2, 1, -1, 0], [2, -1, 1, 0]] :
+      [[-1, 1, 0], [-1, 0], [1, -1, 0], [1, 0]];
+    for (const branch of stems[id % 4]) {
+      const length = Math.floor(49 - 9 * Math.abs(branch) + random() * 14);
+      const bend = branch * (grain ? 4.8 : 8.2) + (branch ? random() * 3 - 1.5 : random() * 11 - 5.5);
+      const spine = y => 15.5 + bend * (y / length) ** 1.6;
+      for (let y = 0; y < length; y++) {
+        dot(spine(y), y, grain && y >= length - 16 ? oats[2] : 2 + 3 * y / length);
+      }
+      if (grain) {
+        // A nodding head. One edge catches almost white light.
+        for (let k = 0; k < 15; k++) {
+          const y = length - k;
+          const width = k < 3 || k > 12 ? 1 : 2;
+          for (let p = -width; p <= width; p++) {
+            if (Math.abs(p) === width && random() < 0.31) continue;
+            dot(spine(y) + p, y, oats[Math.min(4, 2 - p + (k % 3 ? 0 : 1))]);
+          }
+        }
+      } else {
+        const petal = bells[id % 2];
+        for (let k = 0; k < 4 + id % 3; k++) {
+          const y = length - k * 4;
+          const sign = k % 2 ? -1 : 1;
+          const x = spine(y) + 2 * sign;
+          const shape = [" 43  ", "3322 ", "12221", " 101 "];
+          dot(spine(y) + sign, y - 1, 5);
+          shape.forEach((row, j) => [...row].forEach((p, i) => {
+            if (p !== " ") dot(x + (i - 1) * sign, y - j, petal[+p]);
+          }));
+        }
+      }
+    }
   } else {
     for (let i = 0; i < 21; i++) {
       const x = 7 + random() * 17;
@@ -120,8 +191,8 @@ function paint(id) {
 }
 
 if (!process.argv.includes("--export-only")) {
-  const sheet = applyCommands(createDocument("Lantern Reach · sprigs", 256, 192, "lantern-reach-sprigs"), [
-    ...Array.from({ length: 24 }, (_, i) => ({
+  const sheet = applyCommands(createDocument("Lantern Reach · sprigs", 256, 320, "lantern-reach-sprigs"), [
+    ...Array.from({ length: 40 }, (_, i) => ({
       op: "paste", layer: "base", x: (i % 8) * 32, y: Math.floor(i / 8) * 64,
       width: 32, height: 64, pixels: paint(i)
     })),
@@ -132,8 +203,8 @@ if (!process.argv.includes("--export-only")) {
 }
 const sheet = await source("sprigs");
 const rgba = composite(sheet);
-if (sheet.width !== 256 || sheet.height !== 192 || rgba.some((v, i) => i % 4 === 3 && v !== 0 && v !== 255)) {
-  throw Error("Expected a 256×192 binary cutout sheet.");
+if (sheet.width !== 256 || sheet.height !== 320 || rgba.some((v, i) => i % 4 === 3 && v !== 0 && v !== 255)) {
+  throw Error("Expected a 256×320 binary cutout sheet.");
 }
 await writeFile(`${root}/sprigs.png`, encodePng(sheet));
 const symbols = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";

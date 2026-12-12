@@ -5,7 +5,8 @@ import { runAdminCommand } from "../src/adminCommands";
 import { findBirdTreePerch } from "../src/birdTreePerches";
 import { BLOCK, BLOCKS, PLACEABLE_BLOCKS, isBlockOpaque } from "../src/blocks";
 import { BLOCK_TEXTURE_TILE, getBlockTextureBaseTileId, getBlockTextureTileId } from "../src/blockTextureTiles";
-import { collectCanopyDetails, fruitArm, podLight, podPosition } from "../src/canopyDetails";
+import { collectCanopyDetails, fruitArm, podLight, podPosition, SPRIG } from "../src/canopyDetails";
+import sheet from "../src/assets/canopy-sprigs.json";
 import { normalizeTimeOfDay } from "../src/dayNightCycle";
 import { CanopyRenderer } from "../src/canopyRenderer";
 import { CANOPY_HEIGHT, CANOPY_REACH, growCanopyTree } from "../src/canopyTrees";
@@ -17,6 +18,7 @@ import { LAMP_LIGHT_DEFINITION, selectNearestLocalLightSources } from "../src/lo
 import { QUALITY_PRESETS } from "../src/qualityPresets";
 import { createTerrainContext, generateChunkBlocks, getTerrainHeight, SUPERFLAT_WORLD_SEED } from "../src/terrain";
 import { isBlockLightOpaque, getBlockLightEmission } from "../src/voxelBlockLight";
+import { CHUNK_SIZE, WORLD_HEIGHT } from "../src/voxelConstants";
 import { VoxelWorld } from "../src/world";
 
 const species = [BLOCK.honeyOak, BLOCK.rainWillow, BLOCK.lanternAsh] as const;
@@ -52,6 +54,45 @@ export const canopyTests = [
         }
         assert.equal(hash.digest("hex"), hashes[profile], profile);
       }
+    }
+  },
+  {
+    name: "world registry preserves the unseeded classic default and recovers orphaned classic snapshots",
+    async run() {
+      const db = createMemorySaveDatabase();
+      await db.putWorld({ id: "default", name: "Default World", seed: "", terrainProfile: "classic",
+        createdAt: 17, updatedAt: 21 });
+      const old = await db.getWorld("default");
+      const registry = await createWorldRegistry(db);
+      assert.deepEqual(await registry.getActiveWorld(), old);
+      const orphaned = createMemorySaveDatabase();
+      const edits = generateChunkBlocks(-2, 1, createTerrainContext());
+      edits[4] = BLOCK.lamp;
+      await orphaned.saveChunk("default", "-2,1", edits);
+      const recovered = await (await createWorldRegistry(orphaned)).getActiveWorld();
+      assert.equal(recovered.seed, "");
+      assert.equal(recovered.terrainProfile, "classic");
+      assert.equal(recovered.treeGeneration, "legacy");
+      assert.deepEqual(await orphaned.loadChunk("default", "-2,1"), edits);
+    }
+  },
+  {
+    name: "world canopy starter grows all three species from the ordinary seed and keeps player edits on reopen",
+    async run() {
+      const db = createMemorySaveDatabase(), registry = await createWorldRegistry(db);
+      const starter = await registry.getActiveWorld();
+      const terrain = createTerrainContext(starter.seed, starter.terrainProfile, starter.treeGeneration);
+      const crowns = new Set<number>();
+      for (const x of [-1, 0]) for (const z of [-2, -1]) {
+        const blocks = generateChunkBlocks(x, z, terrain);
+        for (const id of species) if (blocks.includes(id)) crowns.add(id);
+      }
+      assert.equal(crowns.size, 3);
+      const pose = { feetPosition: { x: 2, y: 56, z: -4 }, yaw: 1, pitch: 0.1 };
+      await registry.updatePlayerState(starter.id, pose);
+      const reopened = await createWorldRegistry(db);
+      assert.equal((await reopened.listWorlds()).length, 1);
+      assert.deepEqual((await reopened.getActiveWorld()).playerState?.feetPosition, pose.feetPosition);
     }
   },
   {
@@ -192,6 +233,68 @@ export const canopyTests = [
       }
       assert.equal(getBlockTextureTileId(BLOCK.grass, [0, 1, 0], 8, 7, 9),
         getBlockTextureTileId(BLOCK.grass, [0, 1, 0], 8, 7, 10));
+    }
+  },
+  {
+    name: "block texture sprigs keep forty individual binary drawings in paired rows",
+    run() {
+      assert.equal(sheet.width, 8 * 32);
+      assert.equal(sheet.height, 5 * 64);
+      assert.equal(sheet.pixels.length, sheet.width * sheet.height);
+      assert(sheet.colors.every((c, i) => (c & 255) === (i ? 255 : 0)));
+      const drawings = new Set<string>();
+      for (let y = 0; y < sheet.height; y += 64) for (let x = 0; x < sheet.width; x += 32) {
+        const tile = Array.from({ length: 64 }, (_, row) => {
+          const start = (y + row) * sheet.width + x;
+          return sheet.pixels.slice(start, start + 32);
+        }).join("");
+        assert(tile.trim().length > 0 && tile.includes(" "));
+        drawings.add(tile);
+      }
+      assert.equal(drawings.size, 40);
+    }
+  },
+  {
+    name: "world canopy meadows follow exposed soil, shade and edits independently of save generation",
+    run() {
+      const layer = CHUNK_SIZE ** 2;
+      const blocks = new Uint8Array(layer * WORLD_HEIGHT);
+      const fill = (y: number, block: number) => blocks.fill(block, y * layer, (y + 1) * layer);
+      fill(3, BLOCK.dirt);
+      fill(4, BLOCK.grass);
+      const chunk = { blocks, cx: -1, cz: 0 };
+      const sample = (generation: "canopy" | "legacy", seed = "sunwashed-song") => collectCanopyDetails({
+        terrain: createTerrainContext(seed, "varied", generation),
+        getBlock: () => BLOCK.air, getPartialBlock: () => null
+      }, chunk);
+      const plain = sample("canopy");
+      assert.deepEqual(plain, sample("legacy"));
+      assert.notDeepEqual(plain, sample("canopy", "tree-test-forest"));
+      assert(plain.sprigs.length > 0 && plain.sprigs.length < layer);
+      assert(plain.sprigs.every(s => s.x >= -CHUNK_SIZE && s.x < 0 && s.z >= 0 && s.z < CHUNK_SIZE));
+      assert.equal(sample("legacy", SUPERFLAT_WORLD_SEED).sprigs.length, 0);
+      fill(8, BLOCK.stone);
+      assert.equal(sample("legacy").sprigs.length, 0);
+      assert.equal(sample("legacy").sparks.length, 0);
+      fill(8, BLOCK.leaves);
+      const shade = sample("legacy");
+      assert(shade.sprigs.some(s => s.tile >= SPRIG.fern && s.tile < SPRIG.oats));
+      assert(shade.sprigs.some(s => s.tile >= SPRIG.greenLeaf && s.tile < SPRIG.fern));
+      assert(shade.leaves.length && !shade.apples.length && !shade.pods.length);
+      fill(8, BLOCK.bush);
+      const bush = sample("canopy");
+      assert(bush.sprigs.length && bush.sprigs.every(s => s.tile >= SPRIG.greenLeaf && s.tile < SPRIG.fern));
+      assert(bush.sprigs.every(s => Math.abs(s.tilt - Math.PI / 2) > 0.6),
+        "a straight view of a hedge must not expose end-on crossed ribbons");
+      assert(!bush.apples.length && !bush.pods.length && !bush.leaves.length);
+      fill(8, BLOCK.air);
+      assert.deepEqual(sample("canopy"), plain);
+      fill(3, BLOCK.stone);
+      assert.equal(sample("canopy").sprigs.length, 0);
+      fill(3, BLOCK.sand);
+      fill(4, BLOCK.sand);
+      const oats = sample("canopy").sprigs;
+      assert(oats.length && oats.every(s => s.tile >= SPRIG.oats && s.tile < SPRIG.bells));
     }
   },
   {

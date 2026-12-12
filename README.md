@@ -24,16 +24,26 @@ The three named friendly wanderers remain available as an opt-in experiment in
 Pause > Debug and default off. See [the NPC guide](docs/friendly-npcs.md) for
 controls, terrain navigation, and the transient-population limits.
 
-The Sunwashed art set supplies 32×32 pixel materials and matching block
-previews. Its [editable Pixel Workshop source and export workflow](docs/terrain-art.md)
-live in this repository alongside the game-ready textures.
+**Lantern Reach** is the game's [art direction](docs/terrain-art.md#art-direction).
+Sunwashed supplies the 32×32 connected block materials and matching previews.
+Wind moves the grass, ferns and branches. At dusk, fireflies gather over
+flowers and hanging lanterns light the trees.
+
+![Sunwashed Song](assets/terrain/canopy/sunwashed-song.png)
+
+Choose **Sunwashed Song** on the home screen to visit the starter grove.
+It uses the ordinary Varied Terrain seed `sunwashed-song`. The painting
+loads the newest matching canopy save or creates one. A fresh save library
+already includes it. Existing worlds keep their seed, trees and edits while
+gaining the new foliage details.
 
 Choose **Lantern Reach** on the home screen to create a Floating Islands
 world at sunset. Three paths lead to a Honey Oak, a Rain Willow and a Lantern
 Ash. The same species grow in new Varied Terrain and Floating Islands saves.
-Existing worlds keep their generation rules. Use the new leaf blocks or
+Use the leaf blocks or
 [plant a tree from Nova Terminal](docs/controls.md#nova-terminal) in any world.
-See [the original day and dusk paintings](assets/terrain/canopy/README.md).
+See [the editable Pixel Workshop paintings](assets/terrain/canopy/README.md)
+and the [material export workflow](docs/terrain-art.md#editing-and-regenerating).
 
 World units are metric: `1 block = 1 meter`. The active world volume is 96m
 tall, with legacy 48m edited chunk saves expanded on read so older maps remain

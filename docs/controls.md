@@ -8,8 +8,12 @@ the root README.
 - The home screen creates, loads, or deletes local IndexedDB worlds. New worlds
   choose a `World Type`: `Varied Terrain`, `Floating Islands`, or `Classic
   Legacy`.
+- **Sunwashed Song** is the first save in a new library. Its painting loads
+  the most recently updated `Varied Terrain` world with the `sunwashed-song`
+  seed and the new trees. If there is no match, it creates one. To start
+  another copy, enter that seed in Create World.
 - `Superflat Lab` creates a flat grass/dirt/stone test world using the reserved
-  `superflat` seed.
+  `superflat` seed. Its floor stays clear of automatic plants.
 - **Lantern Reach** creates a separate `Floating Islands` save with seed
   `lantern-reach`. You start above three mossy paths just before sunset.
   Jump up the steps on the way back. Use the saved-world list to resume.

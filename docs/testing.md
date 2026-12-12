@@ -8,7 +8,9 @@ the table below maps those systems to runnable checks.
 For a canopy change, [tests/canopy.ts](../tests/canopy.ts) spans the world,
 lighting and builder groups. Also check wildlife when changing perch rules,
 inventory and menus for the block palette, and partial terrain for cutouts.
-Use the [in-game art checks](terrain-art.md#verification) for shader changes.
+The world group also covers the starter save, Classic recovery, sprig sheet
+and meadow placement. Use the [in-game art checks](terrain-art.md#verification)
+for shader changes and both home paintings.
 
 ## Focused engine tests
 

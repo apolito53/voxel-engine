@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import sheet from "./assets/canopy-sprigs.json";
+import { SPRIG } from "./canopyDetails";
 
 type Shader = Parameters<THREE.MeshLambertMaterial["onBeforeCompile"]>[0];
 export type CanopyUniforms = {
   seconds: { value: number };
   day: { value: number };
+  meadowView: { value: THREE.Vector3 };
 };
 
 function sprigMap(): THREE.DataTexture {
@@ -45,9 +47,11 @@ function crossedRibbons(): THREE.BufferGeometry {
 
 function windAndUv(shader: Shader, uniforms: CanopyUniforms): void {
   shader.uniforms.sprigSeconds = uniforms.seconds;
+  shader.uniforms.meadowView = uniforms.meadowView;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>
       uniform float sprigSeconds;
+      uniform vec3 meadowView;
       attribute vec2 sprig;
       varying float vSprigLight;`)
     .replace("#include <uv_vertex>", `#include <uv_vertex>
@@ -55,7 +59,7 @@ function windAndUv(shader: Shader, uniforms: CanopyUniforms): void {
       float tile = floor(sprig.x / 4.0) * 4.0 + mod(sprig.x + crossPlane, 4.0);
       float row = floor(tile / 8.0);
       vec2 localUv = vec2(uv.x - crossPlane * 2.0, row == 1.0 ? uv.y : 1.0 - uv.y);
-      vMapUv = (vec2(mod(tile, 8.0), row) + mix(vec2(0.5/32.0, 0.5/64.0), vec2(31.5/32.0, 63.5/64.0), localUv)) / vec2(8.0, 3.0);
+      vMapUv = (vec2(mod(tile, 8.0), row) + mix(vec2(0.5/32.0, 0.5/64.0), vec2(31.5/32.0, 63.5/64.0), localUv)) / vec2(8.0, ${(sheet.height / 64).toFixed(1)});
       vSprigLight = sprig.y * mix(0.68, 1.15, uv.y);`)
     .replace("#include <begin_vertex>", `#include <begin_vertex>
       vec3 root = instanceMatrix[3].xyz;
@@ -63,7 +67,11 @@ function windAndUv(shader: Shader, uniforms: CanopyUniforms): void {
       float sway = sin(gust) * 0.09 + sin(2.17 * gust + root.y) * 0.035;
       float flex = row == 1.0 ? 1.45 : 0.68;
       transformed.x += uv.y * uv.y * flex * sway;
-      transformed.z += uv.y * (0.17 * (1.0 - uv.y) + 0.055 * cos(gust + root.x));`);
+      transformed.z += uv.y * (0.17 * (1.0 - uv.y) + 0.055 * cos(gust + root.x));
+      // The shadow and glare cameras need the same falloff as the player.
+      if (tile >= ${SPRIG.grass}.0 && (tile < ${SPRIG.greenLeaf}.0 || tile >= ${SPRIG.fern}.0)) {
+        transformed *= 1.0 - smoothstep(meadowView.z * 0.68, meadowView.z, length(root.xz - meadowView.xy));
+      }`);
 }
 
 export function createSprigMesh(capacity: number, uniforms: CanopyUniforms) {
@@ -88,13 +96,13 @@ export function createSprigMesh(capacity: number, uniforms: CanopyUniforms) {
         reflectedLight.indirectDiffuse *= vSprigLight;
         reflectedLight.directDiffuse *= vSprigLight;`);
   };
-  material.customProgramCacheKey = () => "canopy-sprigs-1";
+  material.customProgramCacheKey = () => "canopy-sprigs-2";
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
   const depth = new THREE.MeshDepthMaterial({ map, alphaTest: 0.5, depthPacking: THREE.RGBADepthPacking });
   const distance = new THREE.MeshDistanceMaterial({ map, alphaTest: 0.5 });
   depth.onBeforeCompile = distance.onBeforeCompile = shader => windAndUv(shader, uniforms);
-  depth.customProgramCacheKey = () => "canopy-sprig-depth-1";
-  distance.customProgramCacheKey = () => "canopy-sprig-distance-1";
+  depth.customProgramCacheKey = () => "canopy-sprig-depth-2";
+  distance.customProgramCacheKey = () => "canopy-sprig-distance-2";
   mesh.customDepthMaterial = depth;
   mesh.customDistanceMaterial = distance;
   mesh.castShadow = mesh.receiveShadow = true;

@@ -71,6 +71,7 @@ import {
   createWorldRegistry,
   getLegacyWorldHeightOffset,
   migrateSavedPlayerStateHeight,
+  SUNWASHED_SONG,
   type SavedPlayerStateSnapshot,
   type SavedWorld,
   type WorldRegistry
@@ -525,6 +526,8 @@ const worldTypeSelect = requireElement<HTMLSelectElement>("#world-type-select");
 const randomSeedButton = requireElement<HTMLButtonElement>("#random-seed-button");
 const superflatWorldButton = requireElement<HTMLButtonElement>("#superflat-world-button");
 const groveButton = requireElement<HTMLButtonElement>("#lantern-reach");
+const songButton = requireElement<HTMLButtonElement>("#sunwashed-song");
+const songAction = requireElement<HTMLElement>("#song-action");
 const worldSaveOrigin = requireElement<HTMLElement>("#world-save-origin");
 const homeWorldList = requireElement<HTMLElement>("#home-world-list");
 const deleteWorldDialog = requireElement<HTMLElement>("#delete-world-dialog");
@@ -717,6 +720,7 @@ let player: PlayerController | null = null;
 let inWorld = false;
 let worldTransitioning = false;
 let homeWorldListRefreshGeneration = 0;
+let songWorldId: string | undefined;
 let builderBrushSize = BUILDER_BRUSH_MIN_SIZE;
 let qualityController: QualityController;
 
@@ -1535,9 +1539,9 @@ function wireMenuControls(): void {
   superflatWorldButton.addEventListener("click", () => {
     void createSuperflatWorld();
   }, eventListenerOptions);
-  groveButton.addEventListener("click", () => {
-    void createLanternReach();
-  }, eventListenerOptions);
+  for (const button of [songButton, groveButton]) {
+    button.addEventListener("click", () => void enterGrove(button), eventListenerOptions);
+  }
   for (const versionButton of versionButtons) {
     versionButton.addEventListener("click", openChangelogDialog, eventListenerOptions);
   }
@@ -5486,13 +5490,22 @@ function removePhysicsToyAt(index: number): void {
 async function refreshHomeWorldList(): Promise<void> {
   const refreshGeneration = homeWorldListRefreshGeneration + 1;
   homeWorldListRefreshGeneration = refreshGeneration;
-  await renderHomeWorldList(
+  const worlds = await renderHomeWorldList(
     requireWorldRegistry(),
     homeWorldList,
     loadWorld,
     openDeleteWorldDialog,
     { shouldCommit: () => refreshGeneration === homeWorldListRefreshGeneration }
   );
+  if (!worlds || refreshGeneration !== homeWorldListRefreshGeneration) return;
+  // Use the same newest-first snapshot as the visible saves. Don't select a
+  // classic world or a pre-canopy save just because it has the same seed.
+  const starter = worlds.find(w => w.seed === SUNWASHED_SONG.seed &&
+    w.terrainProfile === "varied" && w.treeGeneration === "canopy");
+  songWorldId = starter?.id;
+  songAction.textContent = starter ? "Load world" : "Create world";
+  songButton.title = starter ? `Load ${starter.name}` : "Create a Sunwashed Song world";
+  songButton.disabled = false;
 }
 
 function getWorldSaveOriginLabel(): string {
@@ -5520,18 +5533,22 @@ function readSelectedWorldTerrainProfile(): TerrainProfile {
   return CREATE_WORLD_TERRAIN_PROFILES.has(value) ? value : DEFAULT_WORLD_TERRAIN_PROFILE;
 }
 
-async function createLanternReach(): Promise<void> {
-  if (worldTransitioning || inWorld || groveButton.disabled) return;
-  groveButton.disabled = true;
+async function enterGrove(button: HTMLButtonElement): Promise<void> {
+  if (worldTransitioning || inWorld || button.disabled) return;
+  const song = button === songButton;
+  if (song && songWorldId) return loadWorld(songWorldId);
+  songButton.disabled = groveButton.disabled = true;
   try {
     const registry = requireWorldRegistry();
     const names = new Set((await registry.listWorlds()).map(world => world.name));
-    let name = "Lantern Reach";
-    for (let n = 2; names.has(name); n++) name = `Lantern Reach ${n}`;
-    const world = await registry.createWorld(name, LANTERN_REACH_SEED, "floating-islands");
+    const base = song ? SUNWASHED_SONG.name : "Lantern Reach";
+    let name: string = base;
+    for (let n = 2; names.has(name); n++) name = `${base} ${n}`;
+    const world = song ? await registry.createWorld(name, SUNWASHED_SONG.seed, "varied") :
+      await registry.createWorld(name, LANTERN_REACH_SEED, "floating-islands");
     await loadWorld(world.id);
   } finally {
-    groveButton.disabled = false;
+    songButton.disabled = groveButton.disabled = false;
   }
 }
 

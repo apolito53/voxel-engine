@@ -1,5 +1,32 @@
 # Terrain Art
 
+## Art direction
+
+**Lantern Reach is the official visual direction for Voxel Sandbox Engine.**
+Sunwashed supplies the block textures. The trees, meadow plants and evening
+lights give the landscape its character. Use these two playable references
+when judging new art.
+
+| [Sunwashed Song](../assets/terrain/canopy/sunwashed-song.pixel.json) | [Lantern Reach](../assets/terrain/canopy/README.md) |
+| --- | --- |
+| ![Willow, ash and oak in a morning meadow](../assets/terrain/canopy/sunwashed-song.png) | ![Three floating islands at sunset](../assets/terrain/canopy/dusk.png) |
+| Look across the meadow at walking height. Leave room to see the next ledge and the ground beneath the flowers. | Watch the light change on the path. Give the first glowing pods a dark enough backdrop to stand out. |
+
+- **Keep the block shapes clear.** Break up a crown with holes, a few long
+  branches and moving tips. A willow should read differently from an oak
+  even in silhouette. The player should still see where a block ends.
+- **Vary the scale of the marks.** Connect broad patches across seams, vary
+  the grain inside them and leave quiet stretches between clusters. Check a
+  hillside for repeated stamps, regular spacing and identical gap outlines.
+- **Let the light move.** Use cool greens in shade and small warm accents
+  against them. Keep sun direction out of the textures. A glowing fruit
+  should cast light on nearby bark when the quality preset has room.
+- **Anchor the motion.** Roots hold, tips bend, leaves turn as they drop.
+  Wind and shadow should agree. Cut a supporting block and the detail leaves
+  with it. Keep the editable [Pixel Workshop sources](../assets/terrain/canopy/README.md).
+
+## Terrain palette
+
 Sunwashed keeps the stronger noise pass selected for v0.24.0. Its 14 original
 face families use opaque source pixels. The three [canopy families](#canopy-trees)
 added in v0.28.0 use binary cutouts. Each family contains 64 slots of 32×32
@@ -21,7 +48,7 @@ remain available for future biome work, with their original comparison passes.
 - The [runtime and UI atlas](../src/assets/terrain-atlas.png) is 1024×1088,
   32 columns by 34 rows. Each family occupies 64 consecutive tile slots.
 - [Canopy originals](../assets/terrain/canopy/README.md) include the layered
-  portraits, cutout studies and the separate 24-sprig sheet for moving details.
+  paintings, cutout studies and the separate 40-sprig sheet for moving details.
 
 All artwork is original and authored through Pixel Workshop's actual
 `createDocument`, `applyCommands`, `composite` and PNG-export engine. The pinned
@@ -55,7 +82,7 @@ Only run the following recipes to intentionally replace their native sheets.
 - [author_canopy_art.mjs](../scripts/author_canopy_art.mjs) rebuilds the
   three connected sheets from the spray studies and exports the atlas.
 - [author_canopy_sprigs.mjs](../scripts/author_canopy_sprigs.mjs) without
-  `--export-only` repaints the 24 wind-animated drawings and exports them.
+  `--export-only` repaints the 40 wind-animated drawings and exports them.
 
 Each recipe takes the same Workshop path as its first argument.
 The ignored local engine snapshot from the initial pass remains under
@@ -151,6 +178,25 @@ phase. Nearby pods borrow spare point lights after player Lamps. Potato keeps
 the glowing geometry and glints without the local spill. The decorations
 are visual only. Removing or carving an anchor drops its decorations.
 
+## Meadow cover
+
+Every generated world uses the same foliage art, including older saves.
+The saved tree generator controls the shape of the trees. The renderer
+adds movement to ordinary Leaves and shorter sprays to Bush. Neither
+acquires the signature fruit of a named species.
+
+Two scales of continuous noise shape the grass patches. A third groups
+the flower colors and oats. Exposed grass over dirt can carry bells and
+wildflowers, with ferns in leaf shade. Sand carries sparse golden oats.
+Moss keeps its shorter tufts and trailing ivy. Roofs, cut anchors and
+unsupported turf stay clear. Superflat Lab skips automatic ground cover.
+
+Small plants share the existing sprig batch and fade over the last part of
+their 16, 24 or 32 meter range. Color, depth and distance passes all use
+the player's position. The renderer reorders nearby chunks in half-chunk
+steps with stable ties so worker arrival order cannot select different
+plants at the draw limit.
+
 On browsers with parallel shader compilation, loading a canopy save starts
 compiling terrain and detail materials with the active preset's light count
 before chunks arrive. The sun-glare occlusion pass uses a separate linear
@@ -194,3 +240,6 @@ Use [the canopy cases](../tests/canopy.ts) in world, lighting and builder for
 legacy chunk fingerprints, worker parity, walkable bridges, planting, perches,
 motion bounds, removal and light priority. In Chrome, travel each path and
 check dusk, a partial cut under a pod, world exit, reload and Potato mode.
+Check Sunwashed Song on a fresh library and a library with an existing Classic
+save. Cross a chunk seam at walking height and compare the same seed on
+Normal and Potato. Verify that building a roof hides the flowers underneath.

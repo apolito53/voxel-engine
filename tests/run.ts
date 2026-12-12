@@ -7902,7 +7902,9 @@ test("world registry stores terrain profile provenance", async () => {
   const classicWorld = await registry.createWorld("Classic Terrain", "classic-terrain-seed", "classic");
   const superflatWorld = await registry.createWorld("Flat Lab", SUPERFLAT_WORLD_SEED);
 
-  assertEqual(defaultWorld.terrainProfile, "classic", "the built-in default world should remain classic");
+  assertEqual(defaultWorld.terrainProfile, "varied", "a fresh library should open on ordinary Varied Terrain");
+  assertEqual(defaultWorld.seed, "sunwashed-song", "the starter grove must be reproducible in Create World");
+  assertEqual(defaultWorld.treeGeneration, "canopy", "the starter grove needs living canopies");
   assertEqual(variedWorld.terrainProfile, "varied", "new ordinary worlds should opt into varied terrain");
   assertEqual(floatingWorld.terrainProfile, "floating-islands", "explicit floating-island worlds should store their profile");
   assertEqual(classicWorld.terrainProfile, "classic", "explicit classic worlds should store their profile");

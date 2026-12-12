@@ -1,5 +1,19 @@
 # Lantern Reach · Pixel Workshop
 
+See the [art direction](../../../docs/terrain-art.md#art-direction) for the
+two playable references and the principles behind them.
+
+## Sunwashed Song
+
+![Sunwashed Song morning meadow](sunwashed-song.png)
+
+The [morning painting](sunwashed-song.pixel.json) keeps the sky, ridges,
+hillside, three trees, grass flecks and flowers on eight editable layers.
+It follows the view from the ordinary Varied Terrain seed `sunwashed-song`.
+Export the composite at its native 336×168 size as `sunwashed-song.png`.
+
+## Lantern Reach
+
 The three portraits form a single view from the overlook. The home screen
 uses the dusk painting. In the world, the terrain, trees and lights are live.
 
@@ -23,7 +37,7 @@ keeps the hanging fruit free to swing and light up in three dimensions.
 
 ![Foliage, hanging fronds, ivy, grasses and wildflowers](sprigs.png)
 
-The [sprig sheet](sprigs.pixel.json) contains 24 drawings of 32×64 pixels.
+The [sprig sheet](sprigs.pixel.json) contains 40 drawings of 32×64 pixels.
 Each half-row holds four variations. Read left to right, top to bottom.
 
 | Row | First four | Last four | Attachment |
@@ -31,6 +45,8 @@ Each half-row holds four variations. Read left to right, top to bottom.
 | 1 | Oak sprays | Ash sprays | Bottom |
 | 2 | Willow curtains | Trailing ivy | Top |
 | 3 | Grass | Wildflowers | Bottom |
+| 4 | Green leaf sprays | Ferns | Bottom |
+| 5 | Golden oats | Blue and pink bells | Bottom |
 
 After hand edits use the [export instructions](../../../docs/terrain-art.md#editing-and-regenerating).
 The author scripts can replace the connected sheets and the sprig sheet.

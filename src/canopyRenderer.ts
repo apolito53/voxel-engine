@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { collectCanopyDetails, fruitArm, podLight, podPosition, type CanopyDetails, type Fruit } from "./canopyDetails";
+import { collectCanopyDetails, fruitArm, podLight, podPosition, SPRIG, type CanopyDetails, type Fruit } from "./canopyDetails";
 import { createFruitMesh, createLooseLeafMesh, createSparkMesh, createSprigMesh } from "./canopyMeshes";
 import type { Chunk } from "./chunk";
 import type { CanopyLight } from "./localLightRenderer";
@@ -20,9 +20,11 @@ const distanceSquared = (a: THREE.Vector3 | Fruit, b: Fruit) =>
   (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
 
 const populated = (d: CanopyDetails) => d.sprigs.length + d.apples.length + d.pods.length + d.sparks.length + d.leaves.length > 0;
+const VIEW_STEP = CHUNK_SIZE / 2;
+const VIEW_MARGIN = Math.SQRT2 * VIEW_STEP / 2;
 
 export class CanopyRenderer {
-  private readonly uniforms = { seconds: { value: 0 }, day: { value: 1 } };
+  private readonly uniforms = { seconds: { value: 0 }, day: { value: 1 }, meadowView: { value: new THREE.Vector3() } };
   private readonly sprigs = createSprigMesh(4608, this.uniforms);
   private readonly apples = createFruitMesh(false, 384, this.uniforms);
   private readonly lanterns = createFruitMesh(true, 384, this.uniforms);
@@ -86,20 +88,25 @@ export class CanopyRenderer {
     const cx = Math.floor(eye.x / CHUNK_SIZE), cz = Math.floor(eye.z / CHUNK_SIZE);
     const limit = preset.localLightPointProxyCapacity === 0 ? 1152 : preset.localLightPointProxyCapacity < 8 ? 2304 : 4608;
     const radius = Math.min(5, preset.renderRadius);
-    let changed = this.centerX !== cx || this.centerZ !== cz || this.limit !== limit;
+    // Reprioritize at half-chunk boundaries. The nearest corner of the
+    // next chunk can be closer to the eye than most of the current one.
+    const centerX = (Math.floor(eye.x / VIEW_STEP) + 0.5) * VIEW_STEP;
+    const centerZ = (Math.floor(eye.z / VIEW_STEP) + 0.5) * VIEW_STEP;
+    let changed = this.centerX !== centerX || this.centerZ !== centerZ || this.limit !== limit;
     this.limit = limit;
-    this.centerX = cx;
-    this.centerZ = cz;
+    this.centerX = centerX;
+    this.centerZ = centerZ;
+    this.uniforms.meadowView.value.set(eye.x, eye.z, limit === 1152 ? 16 : limit === 2304 ? 24 : 32);
     // Revisions also cover partial masks and neighbor changes. Once the first
     // mesh is present, respond to edits immediately without scanning again
     // when an asynchronous mesh for the same revision is accepted.
     for (const batch of this.active.values()) batch.distance = Infinity;
     for (let dz = -radius; dz <= radius; dz++) {
       for (let dx = -radius; dx <= radius; dx++) {
-        const distance = dx * dx + dz * dz;
-        if (distance > radius * radius) continue;
+        if (dx * dx + dz * dz > radius * radius) continue;
         const chunk = world.getChunk(cx + dx, cz + dz);
         if (!chunk?.mesh?.visible) continue;
+        const distance = ((chunk.cx + 0.5) * CHUNK_SIZE - centerX) ** 2 + ((chunk.cz + 0.5) * CHUNK_SIZE - centerZ) ** 2;
         const known = this.active.get(chunk);
         if (known && known.revision === chunk.revision) {
           known.distance = distance;
@@ -139,11 +146,18 @@ export class CanopyRenderer {
     this.uploads++;
     this.pods.length = 0;
     for (const mesh of this.meshes) mesh.count = 0;
-    const batches = [...this.active.values()].filter(batch => populated(batch.details)).sort((a, b) => a.distance - b.distance);
+    // Equal-distance chunks can arrive from workers in either order. Break
+    // ties spatially so reloading at the draw limit keeps the same sprigs.
+    const batches = [...this.active].filter(([, batch]) => populated(batch.details))
+      .sort(([ca, a], [cb, b]) => a.distance - b.distance || ca.cz - cb.cz || ca.cx - cb.cx);
     const obj = this.transform;
-    for (const { details } of batches) {
+    // Allow for the maximum eye offset from the center of the view cell.
+    const meadowRangeSq = (this.uniforms.meadowView.value.z + VIEW_MARGIN) ** 2;
+    for (const [, { details }] of batches) {
       for (const s of details.sprigs) {
         if (this.sprigs.count >= this.limit) break;
+        const ground = s.tile >= SPRIG.grass && (s.tile < SPRIG.greenLeaf || s.tile >= SPRIG.fern);
+        if (ground && (s.x - this.centerX) ** 2 + (s.z - this.centerZ) ** 2 > meadowRangeSq) continue;
         obj.position.set(s.x, s.y, s.z);
         obj.rotation.set(s.tilt, s.yaw, 0, "YXZ");
         obj.scale.set(s.width, s.length, s.width);

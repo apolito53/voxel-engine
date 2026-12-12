@@ -17,9 +17,9 @@ promoted work, not every fun idea that crosses the room.
 - Sunwashed's stronger-noise material set and connected tiling are implemented
   in `v0.24.0`; see [the art workflow](docs/terrain-art.md). All three study sets
   and earlier comparison passes are retained for future biome work.
-- Honey Oak, Rain Willow and Lantern Ash joined the original irregular leaf
-  cutouts in `v0.28.0`. See [canopy trees](docs/terrain-art.md#canopy-trees)
-  for the editable sources, lighting and save boundary. Biomes remain open.
+- [Lantern Reach](docs/terrain-art.md#art-direction) became the art direction
+  in `v0.29.0`. Sunwashed Song and the sunset islands are the playable
+  references for future foliage work. Biomes remain open.
 - Port the *First Uneasy Night* pines as a tree type in the base engine's seeded
   terrain. Keep the five tiers of drooping blue-green boughs and the variation
   in tree height and canopy width. See the [prototype geometry and palette](https://github.com/apolito53/voxel-engine-v2/blob/b203feae08032d652f72de7dec585b589b07c81a/src/firstNightArt.ts#L61-L110)

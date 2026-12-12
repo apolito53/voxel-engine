@@ -13,7 +13,7 @@ export async function renderHomeWorldList(
   onLoadWorld: LoadWorldHandler,
   onDeleteWorld?: DeleteWorldHandler,
   options: RenderHomeWorldListOptions = {}
-): Promise<void> {
+): Promise<readonly SavedWorld[] | undefined> {
   const activeWorldId = await registry.getActiveWorldId();
   const worlds = await registry.listWorlds();
   if (options.shouldCommit && !options.shouldCommit()) return;
@@ -53,6 +53,7 @@ export async function renderHomeWorldList(
       return row;
     })
   );
+  return worlds;
 }
 
 export function createReadableSeed(): string {
