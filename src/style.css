@@ -1647,6 +1647,7 @@ body.controls-hidden #hud {
 }
 
 #nova-message {
+  overflow-wrap: anywhere;
   position: fixed;
   left: 50%;
   bottom: 112px;
@@ -1691,6 +1692,9 @@ body.controls-hidden #hud {
 
 .nova-chat-pane {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
   gap: 10px;
   border: 1px solid rgba(143, 216, 255, 0.28);
   border-radius: 8px;
@@ -1719,6 +1723,48 @@ body.controls-hidden #hud {
   text-transform: uppercase;
 }
 
+.nova-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(92, 184, 255, 0.09);
+  border-radius: 6px;
+}
+
+.nova-link > div {
+  flex: 1 0 166px;
+}
+
+#nova-link-heading {
+  overflow-wrap: anywhere;
+  display: block;
+  font: 700 13px/1.4 "Cascadia Mono", Consolas, monospace;
+  color: #aadeff;
+  user-select: text;
+}
+
+#nova-link-note {
+  display: block;
+  margin-top: 2px;
+  color: #c1d5e4;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.nova-link button {
+  min-height: 34px;
+  padding: 0 9px;
+}
+
+.nova-link button:hover,
+.nova-link button:focus-visible {
+  background: #27465e;
+  outline: 2px solid #87cefa;
+}
+
+.nova-link button,
 .nova-chat-close,
 .nova-chat-send {
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1739,13 +1785,14 @@ body.controls-hidden #hud {
 .nova-chat-log {
   display: grid;
   gap: 8px;
-  max-height: min(260px, calc(100vh - 260px));
+  max-height: clamp(76px, calc(100dvh - 290px), 260px);
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .nova-chat-message {
   display: grid;
+  overflow-wrap: anywhere;
   gap: 3px;
   padding: 8px 9px;
   border-radius: 6px;
@@ -1786,6 +1833,7 @@ body.controls-hidden #hud {
 }
 
 .nova-chat-input {
+  box-sizing: border-box;
   height: 38px;
   min-width: 0;
   border: 1px solid rgba(255, 255, 255, 0.18);

@@ -41,6 +41,7 @@ export class NovaPilotReactions {
   private messageExpiresAt = 0;
   private nextMessageAt = 0;
   private nextFrameSpikeAt = 0;
+  linked = false;
 
   constructor({ events, pilot, output, getNow = () => performance.now() }: NovaPilotReactionsOptions) {
     this.events = events;
@@ -156,6 +157,7 @@ export class NovaPilotReactions {
   }
 
   private say(message: string, { force = false, pulse = true }: MessageOptions = {}): void {
+    if (this.linked) return;
     const now = this.getNow();
     if (!force && now < this.nextMessageAt) return;
 
@@ -164,6 +166,13 @@ export class NovaPilotReactions {
     this.messageExpiresAt = now + MESSAGE_DURATION_MS;
     this.nextMessageAt = now + MIN_MESSAGE_GAP_MS;
     if (pulse) this.pilot.pulse();
+  }
+
+  receive(text: string): void {
+    this.output.textContent = "Nova: " + text;
+    this.output.classList.add(MESSAGE_VISIBLE_CLASS);
+    this.messageExpiresAt = this.getNow() + Math.max(5500, text.length * 60);
+    this.pilot.pulse();
   }
 }
 

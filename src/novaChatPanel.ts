@@ -1,3 +1,4 @@
+import { NovaRefusal } from "./novaLinkHost";
 import {
   NOVA_CHAT_MAX_INPUT_LENGTH,
   appendNovaChatMessage,
@@ -13,6 +14,7 @@ type NovaChatPanelOptions = {
   readonly closeButton: HTMLButtonElement;
   readonly getNow?: () => number;
   readonly routeInput: (message: string) => NovaTerminalRoute;
+  readonly sendLive?: (text: string) => boolean;
   readonly onOpen?: () => void;
   readonly onClose?: () => void;
   readonly onMessage?: (message: NovaChatMessage) => void;
@@ -26,6 +28,7 @@ export class NovaChatPanel {
   private readonly closeButton: HTMLButtonElement;
   private readonly getNow: () => number;
   private readonly routeInput: (message: string) => NovaTerminalRoute;
+  private readonly sendLive?: (text: string) => boolean;
   private readonly onOpen: () => void;
   private readonly onClose: () => void;
   private readonly onMessage: (message: NovaChatMessage) => void;
@@ -39,6 +42,7 @@ export class NovaChatPanel {
     closeButton,
     getNow = () => performance.now(),
     routeInput,
+    sendLive,
     onOpen = () => {},
     onClose = () => {},
     onMessage = () => {}
@@ -50,6 +54,7 @@ export class NovaChatPanel {
     this.closeButton = closeButton;
     this.getNow = getNow;
     this.routeInput = routeInput;
+    this.sendLive = sendLive;
     this.onOpen = onOpen;
     this.onClose = onClose;
     this.onMessage = onMessage;
@@ -102,8 +107,24 @@ export class NovaChatPanel {
     // Resolve before emitting the echo message so Nova chat replies use the
     // context leading into the prompt, not the prompt itself as "latest."
     const route = this.routeInput(playerMessage);
+    if (route.kind === "chat") {
+      try {
+        if (this.sendLive?.(route.echoText)) {
+          this.addMessage("player", route.echoText);
+          return;
+        }
+      } catch (error) {
+        this.input.value = playerMessage;
+        this.addMessage("system", error instanceof NovaRefusal ? error.message : "Could not send. Please try again.");
+        return;
+      }
+    }
     this.addMessage(route.echoRole, route.echoText);
     this.addMessage(route.responseRole, route.responseText);
+  }
+
+  receive(role: "nova" | "system", text: string): void {
+    this.addMessage(role, text);
   }
 
   private addMessage(role: NovaChatMessage["role"], text: string): void {

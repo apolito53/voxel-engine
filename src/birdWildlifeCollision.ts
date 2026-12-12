@@ -26,9 +26,14 @@ export function isBirdVolumeClear(world: BirdWildlifeWorld, position: BirdWildli
 
 /** Conservative swept volume, bounded even when called with a stalled-frame delta. */
 export function sweepBirdFlight(world: BirdWildlifeWorld, from: BirdWildlifePosition, to: BirdWildlifePosition): boolean {
+  return sweepFlightVolume(world, from, to, BIRD_CLEARANCE_RADIUS);
+}
+
+export function sweepFlightVolume(world: BirdWildlifeWorld, from: CollisionVector, to: CollisionVector, radius: number): boolean {
+  if (!Number.isFinite(radius) || radius <= 0 || radius > 1) return false;
   if (!finitePosition(from) || !finitePosition(to)) return false;
   const distance = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-  if (distance > BIRD_MAX_SWEEP_DISTANCE || Math.min(from.y, to.y) < BIRD_CLEARANCE_RADIUS) return false;
+  if (distance > BIRD_MAX_SWEEP_DISTANCE || Math.min(from.y, to.y) < radius) return false;
   const steps = Math.max(1, Math.ceil(distance / 0.25));
   let previous = from;
   for (let step = 1; step <= steps; step += 1) {
@@ -38,12 +43,12 @@ export function sweepBirdFlight(world: BirdWildlifeWorld, from: BirdWildlifePosi
       z: from.z + (to.z - from.z) * step / steps
     };
     if (!clearBounds(world, {
-      minX: Math.min(previous.x, current.x) - BIRD_CLEARANCE_RADIUS,
-      maxX: Math.max(previous.x, current.x) + BIRD_CLEARANCE_RADIUS,
-      minY: Math.min(previous.y, current.y) - BIRD_CLEARANCE_RADIUS,
-      maxY: Math.max(previous.y, current.y) + BIRD_CLEARANCE_RADIUS,
-      minZ: Math.min(previous.z, current.z) - BIRD_CLEARANCE_RADIUS,
-      maxZ: Math.max(previous.z, current.z) + BIRD_CLEARANCE_RADIUS
+      minX: Math.min(previous.x, current.x) - radius,
+      maxX: Math.max(previous.x, current.x) + radius,
+      minY: Math.min(previous.y, current.y) - radius,
+      maxY: Math.max(previous.y, current.y) + radius,
+      minZ: Math.min(previous.z, current.z) - radius,
+      maxZ: Math.max(previous.z, current.z) + radius
     })) return false;
     previous = current;
   }

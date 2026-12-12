@@ -100,6 +100,7 @@ export class NovaPilot {
   private timeSeconds = 0;
   private pulseStrength = 0;
   private enabled = false;
+  private focus: THREE.Vector3 | null = null;
 
   constructor() {
     this.object = new THREE.Group();
@@ -124,8 +125,9 @@ export class NovaPilot {
 
     const nose = new THREE.Mesh(this.noseGeometry, this.accentMaterial);
     nose.name = "Nova pilot direction marker";
-    nose.position.set(0, 0, -0.48);
-    nose.rotation.x = -Math.PI / 2;
+    // Group.lookAt points +Z at the target. The drone camera uses that same ray.
+    nose.position.set(0, 0, 0.48);
+    nose.rotation.x = Math.PI / 2;
     this.object.add(nose);
   }
 
@@ -134,6 +136,7 @@ export class NovaPilot {
   }
 
   setActive(active: boolean, playerPosition: THREE.Vector3, playerForward: THREE.Vector3, world: NovaPilotWorld): void {
+    this.focus = null;
     this.enabled = active;
     this.object.visible = active;
     if (!active) {
@@ -160,6 +163,7 @@ export class NovaPilot {
       world.highestSolidY(this.object.position.x, this.object.position.z) + NOVA_PILOT_GROUND_CLEARANCE
     );
     this.aimDirection.copy(flattenForward(playerForward));
+    this.face(playerPosition, playerForward);
   }
 
   toggle(playerPosition: THREE.Vector3, playerForward: THREE.Vector3, world: NovaPilotWorld): boolean {
@@ -171,11 +175,24 @@ export class NovaPilot {
     this.pulseStrength = Math.max(this.pulseStrength, Math.max(0, strength));
   }
 
+  /** A linked inspection owns only the drone. Leave the player's aim and inputs alone. */
+  inspect(point: THREE.Vector3 | null): void {
+    this.focus = point?.clone() ?? null;
+    if (point) {
+      this.velocity.set(0, 0, 0);
+      this.object.lookAt(point);
+    }
+  }
+
   update(delta: number, playerPosition: THREE.Vector3, playerForward: THREE.Vector3, world: NovaPilotWorld): void {
     if (!this.enabled || delta <= 0) return;
 
     this.timeSeconds += delta;
     this.updatePulse(delta);
+    if (this.focus) {
+      this.face(playerPosition, playerForward);
+      return;
+    }
     this.desiredPosition.copy(
       getNovaPilotDesiredPosition(
         playerPosition,
@@ -197,7 +214,10 @@ export class NovaPilot {
     const targetVelocity = this.steering.clampLength(0, NOVA_PILOT_MAX_SPEED);
     this.velocity.lerp(targetVelocity, blend);
     this.object.position.addScaledVector(this.velocity, delta);
+    this.face(playerPosition, playerForward);
+  }
 
+  private face(playerPosition: THREE.Vector3, playerForward: THREE.Vector3): void {
     // Aim slightly ahead of the player's view so my throws and facing read like
     // I am sharing attention with the player, not staring creepily at their back.
     this.aimDirection.copy(normalizeOrFallback(playerForward, fallbackForward));
@@ -205,7 +225,7 @@ export class NovaPilot {
       .copy(playerPosition)
       .addScaledVector(this.aimDirection, 7)
       .addScaledVector(up, 0.4);
-    this.object.lookAt(this.lookTarget);
+    this.object.lookAt(this.focus ?? this.lookTarget);
     this.object.rotateZ(Math.sin(this.timeSeconds * 2.1) * 0.08);
   }
 

@@ -33,9 +33,18 @@
         <div class="nova-chat-header">
           <div>
             <div id="nova-chat-title" class="nova-chat-title">Nova Terminal</div>
-            <div class="nova-chat-subtitle">Chat + commands</div>
+            <div class="nova-chat-subtitle" id="nova-chat-status" role="status">Local chat + commands</div>
           </div>
           <button id="nova-chat-close" class="nova-chat-close" type="button">Close</button>
+        </div>
+        <div class="nova-link">
+          <div>
+            <strong id="nova-link-heading">Colony Link</strong>
+            <span id="nova-link-note">Share this visit’s chat and drone view with an invited agent.</span>
+          </div>
+          <button id="nova-link-local" type="button" hidden>This PC</button>
+          <button id="nova-link-copy" type="button" hidden>Copy</button>
+          <button id="nova-link-toggle" type="button">Invite Nova</button>
         </div>
         <div id="nova-chat-log" class="nova-chat-log" role="log" aria-live="polite"></div>
         <form id="nova-chat-form" class="nova-chat-form">
@@ -47,7 +56,7 @@
             autocomplete="off"
             placeholder="Chat, /spawn target, /superflat..."
           />
-          <button class="nova-chat-send" type="submit">Run</button>
+          <button class="nova-chat-send" type="submit">Send</button>
         </form>
       </div>
     </div>

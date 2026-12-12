@@ -224,6 +224,9 @@ import { MinimapRenderer } from "./minimap";
 import { createNovaChatReply, createNovaTerminalRoute, NOVA_CHAT_TOGGLE_KEY } from "./novaChat";
 import { NovaChatPanel } from "./novaChatPanel";
 import { NovaContextJournal } from "./novaContext";
+import { NovaInvitation } from "./novaInvitation";
+import { NovaFlight } from "./novaFlight";
+import { captureNovaView, droneCamera } from "./novaVision";
 import { NOVA_PILOT_THROW_KEY, NOVA_PILOT_TOGGLE_KEY, NovaPilot } from "./novaPilot";
 import { FRIENDLY_NPC_TALK_KEY, FriendlyNpcController } from "./friendlyNpcController";
 import type { FriendlyNpcWorld } from "./friendlyNpcNavigation";
@@ -997,6 +1000,7 @@ const novaChatPanel = new NovaChatPanel({
   form: novaChatForm,
   input: novaChatInput,
   closeButton: novaChatCloseButton,
+  sendLive: (text): boolean => novaInvitation.send(text),
   routeInput: (message) => createNovaTerminalRoute(message, {
     getChatReply: (chatMessage) => createNovaChatReply(chatMessage, novaContext.snapshot()),
     runCommand: runAdminCommandWithTerrainSupportInvalidation,
@@ -1011,6 +1015,54 @@ const novaChatPanel = new NovaChatPanel({
     });
   }
 });
+const novaFlight = new NovaFlight(novaPilot, camera.position, birdWildlifeWorld);
+const novaInvitation: NovaInvitation = new NovaInvitation({
+  toggle: requireElement<HTMLButtonElement>("#nova-link-toggle"),
+  local: requireElement<HTMLButtonElement>("#nova-link-local"),
+  copy: requireElement<HTMLButtonElement>("#nova-link-copy"),
+  heading: requireElement<HTMLElement>("#nova-link-heading"),
+  note: requireElement<HTMLElement>("#nova-link-note"),
+  status: requireElement<HTMLElement>("#nova-chat-status")
+}, {
+  state: () => {
+    if (!inWorld || runtimeDisposed || worldTransitioning || !novaPilot.active) return "unavailable";
+    if (document.hidden) return "hidden";
+    return novaChatPanel.isOpen || player?.active ? "playing" : "paused";
+  },
+  flight: novaFlight,
+  wake: noteUserActivity,
+  look: novaObservation,
+  inspect: () => {
+    const pointing = camera.getWorldDirection(new THREE.Vector3());
+    const target = novaRay(camera.position, pointing);
+    novaFlight.focus(target ? new THREE.Vector3().copy(target.point) : camera.position.clone().addScaledVector(pointing, 12));
+    return { ...novaObservation(), playerPointedAt: target };
+  },
+  capture: () => captureNovaView(renderer, scene, droneCamera(novaPilot.object, camera.far), skybox.object,
+    [novaPilot.object, targetBlockHighlighter.object, builderBrushPreview.object, coreAimPreview.object, cloudShadowDebug.object])
+}, novaChatPanel, novaPilotReactions, mainAbortController.signal);
+
+function novaRay(origin: THREE.Vector3, forward: THREE.Vector3) {
+  const terrain = requireWorld();
+  const hit = terrain.raycastTerraformerTarget(origin, forward, 32);
+  const rubble = rubbleField.raycast(origin, forward, hit?.distance ?? 32);
+  if (rubble && (!hit || rubble.distance < hit.distance)) {
+    return { point: rubble.point.clone(), material: "Rubble", distance: rubble.distance };
+  }
+  if (!hit) return null;
+  const { x, y, z } = hit.block;
+  return { point: hit.point, material: BLOCKS[terrain.getBlock(x, y, z)]?.name, distance: hit.distance };
+}
+
+function novaObservation() {
+  const position = novaPilot.object.position.clone();
+  const forward = novaPilot.object.getWorldDirection(new THREE.Vector3());
+  return {
+    at: Date.now(), position, forward, facing: novaRay(position, forward),
+    playerOffset: camera.position.clone().sub(position), coordinates: "meters, +Y up"
+  };
+}
+
 const testAvatar = new TestAvatar({
   isWorldActive: () => inWorld,
   getWorld: requireWorld,
@@ -2145,6 +2197,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     camera.getWorldDirection(direction);
     const active = novaPilot.toggle(camera.position, direction, requireWorld());
+    if (!active) novaInvitation.disconnect();
     engineEvents.emit("nova:toggled", { active });
     updateHud();
     return;
@@ -2204,6 +2257,7 @@ window.addEventListener("pageshow", () => {
   resumeAnimationLoopAfterIdle();
 }, eventListenerOptions);
 window.addEventListener("pagehide", () => {
+  novaInvitation.disconnect();
   gameAudio.setPageVisible(false);
   friendlyNpcs.setActive(false);
   clearPointerHoldState();
@@ -2593,6 +2647,7 @@ function animate(): void {
     maybeAutosavePlayerLocation(frameStartedAt);
     updateDayNightCycle(delta, frameStartedAt);
     camera.getWorldDirection(chunkStreamDirection);
+    novaInvitation.update(delta);
     novaPilot.update(delta, camera.position, chunkStreamDirection, activeWorld);
     friendlyNpcs.update(delta, friendlyNpcWorld, camera.position,
       friendlyNpcsEnabled && activePlayer.active && !worldTransitioning && !document.hidden);
@@ -5468,6 +5523,7 @@ async function createSuperflatWorld(): Promise<void> {
 
 async function loadWorld(worldId: string): Promise<void> {
   if (worldTransitioning) return;
+  novaInvitation.disconnect();
   worldTransitioning = true;
   friendlyNpcs.setActive(false);
 
@@ -5607,6 +5663,7 @@ async function confirmPendingWorldDeletion(): Promise<void> {
 
 async function exitToHome(): Promise<void> {
   if (worldTransitioning) return;
+  novaInvitation.disconnect();
   worldTransitioning = true;
   friendlyNpcs.clear();
   birdWildlife.clear();
@@ -5929,6 +5986,7 @@ function updateSunShadowAnchor(): void {
 
 function disposeRuntime(): void {
   if (runtimeDisposed) return;
+  novaInvitation.disconnect();
 
   const activeWorld = world;
   runtimeDisposed = true;

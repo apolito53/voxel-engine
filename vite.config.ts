@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
+import { localNovaPlugin } from "./scripts/nova-local";
 
 const ROOT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const LOGS_DIRECTORY = resolve(ROOT_DIRECTORY, "logs");
@@ -10,7 +11,7 @@ const COMBAT_LOG_ENDPOINT = "/__voxel_combat_log";
 const COMBAT_LOG_BODY_LIMIT_BYTES = 512 * 1024;
 
 export default defineConfig({
-  plugins: [voxelCombatLogPlugin()],
+  plugins: [voxelCombatLogPlugin(), localNovaPlugin()],
   build: {
     rollupOptions: {
       output: {
