@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { BLOCK, BLOCKS, type BlockId } from "./blocks";
+import { hashTextureCell } from "./blockTextureSelection";
+import { growCanopyTree } from "./canopyTrees";
+import { CHUNK_SIZE, WORLD_HEIGHT } from "./voxelConstants";
 import type { VoxelWorld } from "./world";
 
 export const ADMIN_COMMAND_TOGGLE_KEY = "F9";
@@ -78,6 +81,7 @@ export function runAdminCommand(hooks: AdminCommandHooks, commandText: string): 
 
 function runAdminSpawnCommand(hooks: AdminCommandHooks, args: readonly string[]): AdminCommandResult {
   const feature = args[0] ?? "target";
+  if (feature === "tree") return spawnTree(hooks, args[1]);
   const spawnArgs = readSpawnArgs(args.slice(1), BLOCK.stone);
 
   if (feature === "target") {
@@ -106,8 +110,37 @@ function runAdminSpawnCommand(hooks: AdminCommandHooks, args: readonly string[])
 
   return {
     ok: false,
-    message: `Unknown spawn feature "${feature}". Try "spawn target", "spawn wall stone 8 5", "spawn pillar 8", or "spawn platform dirt 7".`
+    message: `Unknown spawn feature "${feature}". Try "spawn tree oak", "spawn target", "spawn wall stone 8 5", "spawn pillar 8", or "spawn platform dirt 7".`
   };
+}
+
+function spawnTree(hooks: SpawnHooksWithOptionalTerrainEvents, name?: string): AdminCommandResult {
+  const species = name === "oak" ? BLOCK.honeyOak : name === "willow" ? BLOCK.rainWillow :
+    name === "ash" ? BLOCK.lanternAsh : null;
+  if (!species) return { ok: false, message: "Try /spawn tree oak, /spawn tree willow or /spawn tree ash." };
+  const world = hooks.getWorld();
+  const root = createSpawnFrame(hooks.getCamera(), 9).center.floor();
+  const { x, z } = root;
+  const { y, block } = world.getTopBlock(x, z);
+  if ((block !== BLOCK.grass && block !== BLOCK.moss && block !== BLOCK.dirt) || world.getPartialBlock(x, y, z)) {
+    return { ok: false, message: "Find an open patch of grass, moss or dirt nine blocks ahead." };
+  }
+  // Preflight the entire crown before writing. Never fill an unloaded chunk
+  // with generated data while its saved edits might still be in flight.
+  const cells = growCanopyTree(species, hashTextureCell(x, z, world.terrain.treeSeed ^ species));
+  for (const cell of cells) {
+    const wx = x + cell.x, wy = y + cell.y, wz = z + cell.z;
+    if (wy >= WORLD_HEIGHT || !world.getChunk(Math.floor(wx / CHUNK_SIZE), Math.floor(wz / CHUNK_SIZE)) ||
+        world.getBlock(wx, wy, wz) !== BLOCK.air || world.getPartialBlock(wx, wy, wz)) {
+      return { ok: false, message: "The tree needs more open space. Nothing was planted." };
+    }
+  }
+  for (const cell of cells) {
+    const position = { x: x + cell.x, y: y + cell.y, z: z + cell.z };
+    world.setBlock(position.x, position.y, position.z, cell.block);
+    hooks.onTerrainCellChanged?.(position);
+  }
+  return { ok: true, message: `Planted a ${getBlockName(species)} at ${x}, ${y + 1}, ${z}.` };
 }
 
 export function spawnWallFixture(
@@ -208,7 +241,7 @@ function readBlockArg(value: string | undefined): BlockId | null {
   if (!value) return null;
   for (const block of Object.values(BLOCK)) {
     if (block === BLOCK.air) continue;
-    if (BLOCKS[block].name.toLowerCase() === value) return block as BlockId;
+    if (BLOCKS[block].name.toLowerCase().replaceAll(" ", "-") === value) return block as BlockId;
   }
   return null;
 }
@@ -226,6 +259,6 @@ function getBlockName(block: number): string {
 function createHelpResult(): AdminCommandResult {
   return {
     ok: true,
-    message: "Commands: superflat | spawn target [block] | spawn wall [block] [width] [height] | spawn pillar [block] [height] | spawn platform [block] [size]"
+    message: "Commands: superflat | spawn tree [oak, willow, ash] | spawn target [block] | spawn wall [block] [width] [height] | spawn pillar [block] [height] | spawn platform [block] [size]"
   };
 }

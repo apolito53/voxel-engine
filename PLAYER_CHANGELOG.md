@@ -1,5 +1,12 @@
 # Player release notes
 
+## 0.28.0 - 2026-12-12
+
+- Choose Lantern Reach on the home screen to create a new world just before sunset. Follow the three mossy paths down from the overlook. Watch the Lantern Ash as the sun sets.
+- Look for honey apples under broad oaks, dew on trailing Rain Willows and glowing pods under crooked ash branches. Leaves twirl down through gaps and fireflies gather over flowers.
+- Honey Oak, Rain Willow and Lantern Ash grow in new Varied Terrain and Floating Islands worlds. Existing worlds keep their trees. You can build with all three leaf blocks in any world.
+- Press Enter or F9 and try `/spawn tree oak`, `/spawn tree willow` or `/spawn tree ash` with open grass, moss or dirt nine blocks ahead. The trunk and crown need room to grow.
+
 ## 0.27.0 - 2026-12-12
 
 - Open Nova Terminal with Enter or F9 and choose Invite Nova to bring an agent into your world through Colony Link. On the local development server, This PC also connects directly to Codex.

@@ -10,6 +10,10 @@ the root README.
   Legacy`.
 - `Superflat Lab` creates a flat grass/dirt/stone test world using the reserved
   `superflat` seed.
+- **Lantern Reach** creates a separate `Floating Islands` save with seed
+  `lantern-reach`. You start above three mossy paths just before sunset.
+  Jump up the steps on the way back. Use the saved-world list to resume.
+  Choosing the banner again makes another world with a numbered name.
 - Loading a world restores the last saved player feet position, look direction,
   world time of day, active inventory lane, and independent item/block
   selections.
@@ -154,10 +158,17 @@ Admin commands stay local. Use `/chat help` to send the word “help” as chat.
 The terminal accepts the following commands.
 
 - `superflat`
+- `/spawn tree oak`, `/spawn tree willow` or `/spawn tree ash`
 - `spawn target [block]`
 - `spawn wall [block] [width] [height]`
 - `spawn pillar [block] [height]`
 - `spawn platform [block] [size]`
+
+Trees take root on a complete grass, dirt or moss block nine blocks ahead
+along your horizontal view. The entire tree must fit in loaded, empty space.
+If any branch would overwrite a block, the command leaves the world alone.
+Use `honey-oak`, `rain-willow` or `lantern-ash` for leaf blocks in the other
+spawn commands. Apples, pods, fronds and fireflies are decorative.
 
 ## Debug
 

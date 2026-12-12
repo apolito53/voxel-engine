@@ -73,7 +73,9 @@ support on the live tree surface. A perched bird reacts when that support or
 its body clearance changes.
 
 The [tree-perch adapter](../src/birdTreePerches.ts) queries only a loaded
-column's top leaf/wood cell. Full blocks provide their upper face; partial
+column's top leaf/wood cell. Honey Oak, Rain Willow and Lantern Ash provide
+the same perches as the original Leaves block. Hanging fronds and fruit
+have no collision or landing surface. Full blocks provide their upper face. Partial
 cells provide a surviving top with enough area for the feet. Terrain and
 clearance are checked again during approach, rest, and takeoff. Treeless areas
 keep solo birds in flight. Tree-like leaf/wood construction can also be used;

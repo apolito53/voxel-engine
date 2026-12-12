@@ -1,4 +1,4 @@
-import type { TerrainProfile } from "./terrain";
+import type { TerrainProfile, TreeGeneration } from "./terrain";
 
 export type ChunkNeighborBuffers = {
   readonly negativeX: ArrayBuffer | null;
@@ -41,6 +41,7 @@ export type ChunkGenerateRequest = {
   readonly cz: number;
   readonly seed: string;
   readonly terrainProfile: TerrainProfile;
+  readonly treeGeneration?: TreeGeneration;
 };
 
 export type ChunkMeshRequest = {

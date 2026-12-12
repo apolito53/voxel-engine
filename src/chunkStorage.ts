@@ -6,6 +6,7 @@ import {
 } from "./voxelConstants";
 import { BLOCKS, PLACEABLE_BLOCKS } from "./blocks";
 import {
+  createDefaultDayNightState,
   createSavedDayNightState,
   normalizeSavedDayNightState,
   type DayNightState,
@@ -19,7 +20,8 @@ import {
   type InventoryState
 } from "./inventory";
 import { createVoxelSandboxItemRegistry } from "./items";
-import { isSuperflatSeed, type TerrainProfile } from "./terrain";
+import { isLanternReach, LANTERN_REACH_TIME } from "./lanternReach";
+import { isSuperflatSeed, type TerrainProfile, type TreeGeneration } from "./terrain";
 
 const DATABASE_NAME = "voxel-engine";
 const DATABASE_VERSION = 1;
@@ -46,6 +48,9 @@ export type SavedWorld = {
   name: string;
   seed: string;
   terrainProfile: TerrainProfile;
+  // Missing in pre-canopy worlds. Edited chunks are complete vertical snapshots,
+  // so their unedited neighbors must keep generating the same tree silhouettes.
+  treeGeneration?: TreeGeneration;
   createdAt: number;
   updatedAt: number;
   playerState?: SavedPlayerState;
@@ -696,14 +701,18 @@ export class WorldRegistry {
     const now = Date.now();
     const worldSeed = sanitizeWorldSeed(seed) || createRandomSeed(now);
     const worldTerrainProfile = getNewWorldTerrainProfile(worldSeed, terrainProfile);
+    const treeGeneration = worldTerrainProfile === "classic" ? "legacy" : "canopy";
+    const time = isLanternReach(worldSeed, worldTerrainProfile, treeGeneration)
+      ? createDefaultDayNightState({ timeOfDay: LANTERN_REACH_TIME }) : undefined;
     const world: SavedWorld = {
       id: createWorldId(now),
       name: sanitizeWorldName(name),
       seed: worldSeed,
       terrainProfile: worldTerrainProfile,
+      treeGeneration,
       createdAt: now,
       updatedAt: now,
-      dayNightState: createSavedDayNightState(undefined, now),
+      dayNightState: createSavedDayNightState(time, now),
       inventoryState: createDefaultInventoryState(SAVED_INVENTORY_OPTIONS)
     };
 
@@ -835,6 +844,7 @@ function normalizeWorld(world: unknown): SavedWorld | null {
     name: sanitizeWorldName(world.name),
     seed,
     terrainProfile: normalizeSavedTerrainProfile(world.terrainProfile, seed, createdAt),
+    treeGeneration: world.treeGeneration === "canopy" ? "canopy" : "legacy",
     createdAt,
     updatedAt
   };

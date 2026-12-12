@@ -5,7 +5,7 @@ import {mkdir,readFile,readdir,writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {resolve,join,relative} from "node:path";
 import {pathToFileURL} from "node:url";
-import {SUNWASHED_KEYS,SUNWASHED_EDGE_MODES,exportSunwashedArt} from "./export_sunwashed_art.mjs";
+import {CANOPY_KEYS,SUNWASHED_KEYS,SUNWASHED_EDGE_MODES,exportSunwashedArt} from "./export_sunwashed_art.mjs";
 
 const workshopRoot=process.argv[2];
 if(!workshopRoot)throw Error("Supply the Pixel Workshop checkout path.");
@@ -121,8 +121,12 @@ function objectTile(key,alt){
   return pixels;
 }
 await mkdir(root,{recursive:true});
-const manifest={format:"sunwashed-terrain/1",name:"Sunwashed",tileSize:SIZE,variants:64,cornerOrder:["NW","NE","SE","SW"],cornerBits:[1,2,4,8],variantIndex:"cornerMask + interiorAlternative * 16",atlas:{columns:32,rows:28},representativeBlockColors,workshopCommit:"718f17700084a8c356e3babe6b17b7774a570c1e",materials:[]};
+const manifest=JSON.parse(await readFile(join(root,"manifest.json"),"utf8"));
+Object.assign(manifest.representativeBlockColors,representativeBlockColors);
+const canopy=manifest.materials.filter(m=>CANOPY_KEYS.includes(m.key));
+manifest.materials=[];
 for(const key of SUNWASHED_KEYS){
+  if(CANOPY_KEYS.includes(key))continue;
   const tiles=Array.from({length:64},(_,index)=>SUNWASHED_EDGE_MODES[key]==="object"?objectTile(key,Math.floor(index/16)):terrainTile(key,index%16,Math.floor(index/16)));
   const palette=[...new Set(ramps[key])];
   const doc=applyCommands(createDocument(`Sunwashed — ${key} (16 corners × 4 interiors)`,256,256),[
@@ -136,6 +140,7 @@ for(const key of SUNWASHED_KEYS){
   await writeFile(join(root,`${key}.png`),encodePng(doc));
   manifest.materials.push({key,source:`${key}.pixel.json`,preview:`${key}.png`,edgeMode:SUNWASHED_EDGE_MODES[key],note:SUNWASHED_EDGE_MODES[key]==="horizontal"?"Grass cap over earth; only horizontal seams match. Vertical cap discontinuity is intentional.":SUNWASHED_EDGE_MODES[key]==="object"?"Four object-centered alternatives repeat across the sixteen masks.":"All compatible horizontal and vertical corner-mask edges match across all alternatives."});
 }
+manifest.materials.push(...canopy);
 await writeFile(join(root,"manifest.json"),JSON.stringify(manifest,null,2)+"\n");
 const report=await exportSunwashedArt(workshopRoot,root);
 if(Object.values(report.acceptedStudies).some(entry=>!entry.identical))throw Error("Accepted Sunwashed source pixels changed.");

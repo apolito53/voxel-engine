@@ -1,4 +1,4 @@
-import { BLOCK } from "./blocks";
+import { BLOCK, isLeafBlock } from "./blocks";
 import type { CollisionBounds, CollisionVector } from "./collision";
 
 export type BirdTreePerchWorld = {
@@ -13,7 +13,7 @@ export function findBirdTreePerch(world: BirdTreePerchWorld, x: number, z: numbe
   const cellX = Math.floor(x);
   const cellZ = Math.floor(z);
   const top = world.getTopBlock(cellX, cellZ);
-  if (top.block !== BLOCK.leaves && top.block !== BLOCK.wood) return null;
+  if (!isLeafBlock(top.block) && top.block !== BLOCK.wood) return null;
   if (!Number.isFinite(top.y) || top.y < 0) return null;
   const partial = world.getCellCollisionBoxes(cellX, top.y, cellZ);
   if (partial === null) return { x: cellX + 0.5, y: top.y + 1, z: cellZ + 0.5 };

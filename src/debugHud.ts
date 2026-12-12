@@ -308,7 +308,10 @@ export class DebugHud {
         id: "lights",
         title: "Lights",
         rows: [
-          { label: "sources", value: `${snapshot.localLightStats.sourceCount} lamp sources` },
+          {
+            label: "sources",
+            value: `${snapshot.localLightStats.sourceCount} lamps, ${snapshot.localLightStats.podPointLights} pod lights`
+          },
           {
             label: "point",
             value: `${snapshot.localLightStats.activePointLights}/${snapshot.localLightStats.pointLightCapacity} proxies`

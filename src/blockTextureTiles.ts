@@ -23,10 +23,13 @@ export const BLOCK_TEXTURE_TILE = {
   mossTop: 10,
   mossSide: 11,
   bush: 12,
-  lamp: 13
+  lamp: 13,
+  honeyOak: 14,
+  rainWillow: 15,
+  lanternAsh: 16
 } as const;
 
-export const BLOCK_TEXTURE_BASE_TILE_COUNT = 14;
+export const BLOCK_TEXTURE_BASE_TILE_COUNT = Object.keys(BLOCK_TEXTURE_TILE).length;
 export const BLOCK_TEXTURE_TILE_COUNT = BLOCK_TEXTURE_BASE_TILE_COUNT * BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE;
 export const BLOCK_TEXTURE_ATLAS_COLUMNS = 32;
 export const BLOCK_TEXTURE_ATLAS_ROWS = Math.ceil(BLOCK_TEXTURE_TILE_COUNT / BLOCK_TEXTURE_ATLAS_COLUMNS);
@@ -41,13 +44,22 @@ type QuadCorner = readonly [number, number, number];
 
 // CPU reference for the fragment selector; mesh attributes still carry only the
 // base family so one greedy quad may cover arbitrarily many world-meter cells.
+// facePlane is the world coordinate along the dominant normal axis, without
+// its sign flipped for a negative normal. See blockTextureAtlas.ts.
 export function getBlockTextureTileId(
   meshKey: number,
   normal: FaceNormal,
   worldU: number,
-  worldV: number
+  worldV: number,
+  facePlane = 0
 ): BlockTextureTileId {
   const baseTile = getBlockTextureBaseTileId(meshKey, normal);
+  if (baseTile >= BLOCK_TEXTURE_TILE.honeyOak && baseTile <= BLOCK_TEXTURE_TILE.lanternAsh) {
+    const [x, y, z] = normal.map(Math.abs);
+    const plane = Math.floor(facePlane + 0.5) + (y >= Math.max(x, z) ? 73 : x >= z ? 131 : 0);
+    worldU += 19 * plane;
+    worldV -= 7 * plane;
+  }
   const variant = getConnectedBlockTextureVariant(baseTile, worldU, worldV);
   return baseTile * BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE + variant;
 }
@@ -73,6 +85,9 @@ export function getBlockTextureBaseTileId(meshKey: number, normal: FaceNormal): 
   }
 
   if (block === BLOCK.leaves) return BLOCK_TEXTURE_TILE.leaves;
+  if (block === BLOCK.honeyOak) return BLOCK_TEXTURE_TILE.honeyOak;
+  if (block === BLOCK.rainWillow) return BLOCK_TEXTURE_TILE.rainWillow;
+  if (block === BLOCK.lanternAsh) return BLOCK_TEXTURE_TILE.lanternAsh;
   if (block === BLOCK.moss) {
     if (normal[1] > 0.5) return BLOCK_TEXTURE_TILE.mossTop;
     if (normal[1] < -0.5) return BLOCK_TEXTURE_TILE.dirt;

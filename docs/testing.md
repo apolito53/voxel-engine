@@ -5,6 +5,11 @@ Use the same focused checks during iteration and at an ordinary commit or push.
 The [codebase index](../CODEBASE_INDEX.md#task-router) routes to system owners;
 the table below maps those systems to runnable checks.
 
+For a canopy change, [tests/canopy.ts](../tests/canopy.ts) spans the world,
+lighting and builder groups. Also check wildlife when changing perch rules,
+inventory and menus for the block palette, and partial terrain for cutouts.
+Use the [in-game art checks](terrain-art.md#verification) for shader changes.
+
 ## Focused engine tests
 
 These aliases run selected cases from the existing engine robustness suite.

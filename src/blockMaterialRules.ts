@@ -67,15 +67,20 @@ const INERT_DEBRIS_PROFILE: DebrisSpawnProfile = {
   upwardSpeedMultiplier: 0
 };
 
+const LEAF_DEBRIS_PROFILE: DebrisSpawnProfile = {
+  flavor: "light-shredded",
+  preferredShapeIds: ["narrow-shard", "flat-slab", "long-splinter"],
+  visualScaleMultiplier: 0.78,
+  ejectionSpeedMultiplier: 0.82,
+  upwardSpeedMultiplier: 0.9
+};
+
 export const BLOCK_MATERIAL_RULES: Readonly<Record<BlockId, BlockMaterialRule>> = {
   [BLOCK.air]: createBlockMaterialRule(BLOCK.air, 0, "none", INERT_DEBRIS_PROFILE),
-  [BLOCK.leaves]: createBlockMaterialRule(BLOCK.leaves, 3, "very-fast", {
-    flavor: "light-shredded",
-    preferredShapeIds: ["narrow-shard", "flat-slab", "long-splinter"],
-    visualScaleMultiplier: 0.78,
-    ejectionSpeedMultiplier: 0.82,
-    upwardSpeedMultiplier: 0.9
-  }),
+  [BLOCK.leaves]: createBlockMaterialRule(BLOCK.leaves, 3, "very-fast", LEAF_DEBRIS_PROFILE),
+  [BLOCK.honeyOak]: createBlockMaterialRule(BLOCK.honeyOak, 3, "very-fast", LEAF_DEBRIS_PROFILE),
+  [BLOCK.rainWillow]: createBlockMaterialRule(BLOCK.rainWillow, 3, "very-fast", LEAF_DEBRIS_PROFILE),
+  [BLOCK.lanternAsh]: createBlockMaterialRule(BLOCK.lanternAsh, 3, "very-fast", LEAF_DEBRIS_PROFILE),
   [BLOCK.bush]: createBlockMaterialRule(BLOCK.bush, 2, "very-fast", {
     flavor: "light-shredded",
     preferredShapeIds: ["flat-slab", "narrow-shard", "long-splinter"],

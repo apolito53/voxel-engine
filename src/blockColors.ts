@@ -13,6 +13,9 @@ const BLOCK_COLOR_VARIATION_STRENGTH: Record<number, number> = {
   [BLOCK.rubble]: 0.16,
   [BLOCK.wood]: 0.13,
   [BLOCK.leaves]: 0.20,
+  [BLOCK.honeyOak]: 0.20,
+  [BLOCK.rainWillow]: 0.20,
+  [BLOCK.lanternAsh]: 0.20,
   [BLOCK.moss]: 0.18,
   [BLOCK.bush]: 0.22
 };

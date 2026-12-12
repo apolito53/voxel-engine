@@ -158,6 +158,13 @@ Terrain lighting has several layers with different costs:
 - worker-derived integer block light illuminates terrain and partial cavities;
 - a quality-scaled nearest PointLight pool adds smooth local highlights.
 
+The [canopy renderer](../src/canopyRenderer.ts) reads visible, resident chunks
+on the main thread. It rebuilds details on chunk revision changes and drops
+them on stream-out or world exit. These decorations have no saved state,
+collision, HP or support. Only their underlying voxels participate in edits.
+Nearby Lantern Ash pods can borrow unused light slots after Lamp selection.
+Their unshadowed glow adds no voxel-light sources or extra shadow maps.
+
 Full chunks and partial terrain regions both cast and receive sun shadows.
 The same region mesh that draws a carved ledge supplies its shadow silhouette.
 The terrain shadow pass records the first sun-facing surface. Using the far
@@ -366,6 +373,15 @@ disposing the runtime.
 Edited chunks are full snapshots rather than a final compact save format.
 Terrain-profile provenance prevents old edited chunks from bordering a new
 generator. Legacy 48m varied worlds retain their block/player lift migration.
+
+Tree generation is independently versioned because a crown can straddle
+an edited chunk and an unsaved neighbor. Only a saved `treeGeneration` of
+`canopy` enables the new shapes. Missing or unknown values retain the original
+generator. New Varied Terrain and Floating Islands saves opt in at creation.
+Pass this value to [worker and fallback generation](../src/chunkJobs.ts) and
+include it in the terrain cache key. The [Lantern Reach](../src/lanternReach.ts)
+override additionally requires the Floating Islands profile and exact seed.
+Its first arrival pose and clock yield to the saved player position and time.
 
 ## Friendly NPCs
 

@@ -1,4 +1,4 @@
-import { BLOCK, isBlockOpaque } from "./blocks";
+import { BLOCK, isBlockOpaque, isLeafBlock } from "./blocks";
 import type {
   ChunkBlockLightBuffers,
   ChunkBlockLights,
@@ -275,7 +275,7 @@ export function getBlockLightEmission(block: number): number {
 export function isBlockLightOpaque(block: number, partialMaskValue = 0): boolean {
   // Damaging a leaf must not turn its still-perforated material opaque. Other
   // partial terrain keeps its existing macro opacity and local cavity lighting.
-  if (block === BLOCK.air || block === BLOCK.leaves) return false;
+  if (block === BLOCK.air || isLeafBlock(block)) return false;
   if (partialMaskValue > 0) return true;
   return isBlockOpaque(block);
 }

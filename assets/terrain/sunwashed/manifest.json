@@ -18,7 +18,7 @@
   "variantIndex": "cornerMask + interiorAlternative * 16",
   "atlas": {
     "columns": 32,
-    "rows": 28
+    "rows": 34
   },
   "representativeBlockColors": {
     "grass": "#949e60",
@@ -31,7 +31,10 @@
     "leaves": "#7d914c",
     "moss": "#8ca154",
     "bush": "#607540",
-    "lamp": "#dcbc7a"
+    "lamp": "#dcbc7a",
+    "honeyOak": "#95bb39",
+    "rainWillow": "#42b491",
+    "lanternAsh": "#f7772d"
   },
   "workshopCommit": "718f17700084a8c356e3babe6b17b7774a570c1e",
   "materials": [
@@ -132,6 +135,27 @@
       "preview": "lamp.png",
       "edgeMode": "object",
       "note": "Four object-centered alternatives repeat across the sixteen masks."
+    },
+    {
+      "key": "honeyOak",
+      "source": "honeyOak.pixel.json",
+      "preview": "honeyOak.png",
+      "edgeMode": "connected",
+      "note": "Cutout sprays from the Honey Oak study. Both axes share RGBA edges."
+    },
+    {
+      "key": "rainWillow",
+      "source": "rainWillow.pixel.json",
+      "preview": "rainWillow.png",
+      "edgeMode": "connected",
+      "note": "Cutout sprays from the Rain Willow study. Both axes share RGBA edges."
+    },
+    {
+      "key": "lanternAsh",
+      "source": "lanternAsh.pixel.json",
+      "preview": "lanternAsh.png",
+      "edgeMode": "connected",
+      "note": "Cutout sprays from the Lantern Ash study. Both axes share RGBA edges."
     }
   ]
 }

@@ -40,9 +40,10 @@ body.playing canvas {
 }
 
 #home-screen {
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
-  padding: 24px;
+  overflow-y: auto;
+  padding: 20px 12px;
   background:
     linear-gradient(rgba(9, 13, 18, 0.28), rgba(9, 13, 18, 0.72)),
     rgba(28, 40, 52, 0.9);
@@ -50,8 +51,77 @@ body.playing canvas {
 
 .home-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  width: min(820px, calc(100vw - 32px));
+  width: min(820px, 100%);
+}
+
+.grove-entry {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #b28165;
+  border-radius: 9px;
+  background: linear-gradient(115deg, #2b2036 10%, #512f46 74%);
+  color: #fff5df;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.grove-entry img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 57%;
+  object-fit: cover;
+  object-position: 50% 21%;
+  image-rendering: pixelated;
+  mask-image: linear-gradient(to right, transparent, black 19%);
+  z-index: -1;
+}
+
+.grove-copy {
+  display: grid;
+  gap: 4px;
+  padding: 17px 22px;
+  text-shadow: 0 1px 4px #201425;
+}
+
+.grove-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: #ecbeaa;
+  text-transform: uppercase;
+}
+
+.grove-copy strong {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+
+.grove-action {
+  margin-top: 6px;
+  color: #ffcc6a;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.grove-entry:is(:target, :hover, :focus-visible) {
+  outline: 2px solid #ffd68d;
+  outline-offset: 2px;
+}
+
+.grove-entry:hover .grove-action { color: white; }
+
+@media (max-width: 540px) {
+  .grove-copy { padding: 12px; }
+  .grove-copy strong { font-size: 21px; }
+  .grove-kicker { font-size: 9px; letter-spacing: 0.04em; }
+  .grove-entry img { width: 52%; object-position: 90% center; }
 }
 
 .home-brand {
@@ -94,6 +164,7 @@ body.playing canvas {
 
 .home-grid .menu-panel {
   width: auto;
+  min-width: 0;
 }
 
 #pause-menu .menu-panel {
@@ -447,12 +518,13 @@ body.playing canvas {
 
 .world-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
 }
 
 .seed-row {
   display: grid;
-  grid-template-columns: 1fr 96px;
+  grid-template-columns: minmax(0, 1fr) 96px;
   gap: 8px;
 }
 
@@ -1556,7 +1628,8 @@ body.controls-hidden #hud {
   display: grid;
   justify-items: center;
   gap: 6px;
-  width: min(860px, calc(100vw - 36px));
+  grid-template-columns: minmax(0, 1fr);
+  width: min(1190px, calc(100vw - 376px));
   color: #edf4f8;
   pointer-events: none;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
@@ -1575,12 +1648,13 @@ body.controls-hidden #hud {
 }
 
 .hotbar-slots {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(82px, 1fr);
+  display: flex;
+  min-width: 0;
   gap: 6px;
   max-width: 100%;
 }
+
+.hotbar-block-name { display: none; }
 
 .hotbar-slot {
   position: relative;
@@ -1590,6 +1664,7 @@ body.controls-hidden #hud {
   gap: 4px;
   box-sizing: border-box;
   width: 86px;
+  min-width: 0;
   min-height: 62px;
   border: 1px solid rgba(237, 244, 248, 0.16);
   border-radius: 7px;
@@ -1858,7 +1933,7 @@ body.controls-hidden #hud {
   position: fixed;
   right: 14px;
   top: 14px;
-  z-index: 12;
+  z-index: 14;
   box-sizing: border-box;
   width: min(500px, calc(100vw - 28px));
   max-height: calc(100vh - 28px);
@@ -1999,8 +2074,15 @@ body.controls-hidden #hud {
   }
 
   .hotbar-slots {
-    grid-auto-columns: minmax(62px, 1fr);
     gap: 4px;
+  }
+
+  .hotbar-block-name { display: inline; }
+  .hotbar-slots:has(.hotbar-slot-swatch) .hotbar-slot-label { display: none; }
+  .hotbar-slots:has(.hotbar-slot-swatch) .hotbar-slot {
+    padding: 10px 0 0;
+    min-height: 48px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hotbar-slot {
@@ -2010,7 +2092,7 @@ body.controls-hidden #hud {
   }
 
   .hotbar-slot-swatch {
-    width: 22px;
+    width: min(22px, 96%);
   }
 
   .hotbar-slot-label {
@@ -2048,6 +2130,20 @@ body.controls-hidden #hud {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+/* Keep the last block slots clear of the map at every window width. */
+@media (max-width: 1180px) {
+  #hotbar { width: calc(100vw - 36px); }
+  #minimap {
+    bottom: 124px;
+    width: clamp(90px, 12vw, 134px);
+    height: clamp(90px, 12vw, 134px);
+  }
+}
+
+@media (max-width: 720px) {
+  #minimap { top: 14px; bottom: auto; }
 }
 
 #sprint-overlay {

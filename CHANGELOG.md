@@ -9,6 +9,32 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.28.0 - 2026-12-12
+
+### Added
+
+- Added [Lantern Reach](docs/controls.md#world-flow), a seeded sunset overlook
+  with three connected, editable islands. The home shortcut creates a new save.
+  Varied Terrain and Floating Islands grow three species. Save metadata and the
+  worker cache distinguish the new generator from worlds with legacy trees.
+- Added three placeable leaf blocks and [tree planting](docs/controls.md#nova-terminal)
+  with a full footprint check. All leaf types support birds, damage, sunlight
+  cutouts and Lamp transmission.
+- Preserved the [Pixel Workshop originals](assets/terrain/canopy/README.md)
+  and extended Sunwashed with 192 connected cutout tiles. Full and partial
+  terrain use the same transparency in visible, depth and distance materials.
+- Added instanced foliage, grass, flowers, ivy, falling leaves, dew, fireflies,
+  apples and lantern pods. The pods light in sequence at dusk. Placed Lamps
+  take priority in the existing point-light pool.
+
+### Changed
+
+- Adjusted the block hotbar and minimap layout for the expanded palette.
+- Separated pod lights from Lamp counts in the F3 panel and hitch records.
+  Keep the panel above the map on smaller windows.
+- Queued terrain and foliage shader compilation during chunk loading, including
+  the sun-glare pass when enabled, on browsers with parallel compilation.
+
 ## 0.27.0 - 2026-12-12
 
 ### Added

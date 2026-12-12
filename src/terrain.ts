@@ -1,13 +1,17 @@
-import { BLOCK, type BlockId } from "./blocks";
+import { BLOCK, isLeafBlock, type BlockId, type CanopyBlock } from "./blocks";
+import { CANOPY_HEIGHT, CANOPY_REACH, growCanopyTree } from "./canopyTrees";
+import { getReachColumn, isLanternReach, REACH_TREES } from "./lanternReach";
 import { clamp, fbm2, smoothstep } from "./math";
 import { CHUNK_SIZE, EXPANDED_TERRAIN_SURFACE_OFFSET, WORLD_HEIGHT } from "./voxelConstants";
 
 export type TerrainProfile = "classic" | "varied" | "floating-islands";
+export type TreeGeneration = "legacy" | "canopy";
 
 export type TerrainContext = {
   readonly seed: string;
   readonly mode: "generated" | "superflat";
   readonly profile: TerrainProfile;
+  readonly treeGeneration: TreeGeneration;
   readonly continentOffsetX: number;
   readonly continentOffsetZ: number;
   readonly detailOffsetX: number;
@@ -37,13 +41,18 @@ const TREE_CANOPY_RADIUS = 3;
 const TREE_MIN_TRUNK_HEIGHT = 4;
 const TREE_TRUNK_HEIGHT_VARIATION = 3;
 
-export function createTerrainContext(seed = "", profileOverride?: TerrainProfile): TerrainContext {
+export function createTerrainContext(
+  seed = "",
+  profileOverride?: TerrainProfile,
+  treeGeneration: TreeGeneration = "legacy"
+): TerrainContext {
   const normalizedSeed = String(seed || "");
   if (isSuperflatSeed(normalizedSeed)) {
     return {
       seed: SUPERFLAT_WORLD_SEED,
       mode: "superflat",
       profile: "classic",
+      treeGeneration: "legacy",
       continentOffsetX: 0,
       continentOffsetZ: 0,
       detailOffsetX: 0,
@@ -69,14 +78,14 @@ export function createTerrainContext(seed = "", profileOverride?: TerrainProfile
 
   const hash = hashSeed(normalizedSeed);
   if (profileOverride === "classic") return createClassicTerrainContext(normalizedSeed, hash);
-  if (profileOverride === "floating-islands") return createFloatingIslandTerrainContext(normalizedSeed, hash);
+  if (profileOverride === "floating-islands") return createFloatingIslandTerrainContext(normalizedSeed, hash, treeGeneration);
 
   // Empty seed preserves the original unseeded terrain so existing default saves still line up.
   if (!normalizedSeed) {
     return createClassicTerrainContext(normalizedSeed, hash);
   }
 
-  return createVariedTerrainContext(normalizedSeed, hash);
+  return createVariedTerrainContext(normalizedSeed, hash, treeGeneration);
 }
 
 function createClassicTerrainContext(seed: string, hash: number): TerrainContext {
@@ -84,6 +93,7 @@ function createClassicTerrainContext(seed: string, hash: number): TerrainContext
     seed,
     mode: "generated",
     profile: "classic",
+    treeGeneration: "legacy",
     continentOffsetX: seed ? seededRange(hash, 0, -900, 900) : 0,
     continentOffsetZ: seed ? seededRange(hash, 8, -900, 900) : 0,
     detailOffsetX: seed ? seededRange(hash, 16, -1300, 1300) : 9.2,
@@ -107,11 +117,12 @@ function createClassicTerrainContext(seed: string, hash: number): TerrainContext
   };
 }
 
-function createVariedTerrainContext(normalizedSeed: string, hash: number): TerrainContext {
+function createVariedTerrainContext(normalizedSeed: string, hash: number, treeGeneration: TreeGeneration): TerrainContext {
   return {
     seed: normalizedSeed,
     mode: "generated",
     profile: "varied",
+    treeGeneration,
     continentOffsetX: seededRange(hash, 0, -900, 900),
     continentOffsetZ: seededRange(hash, 8, -900, 900),
     detailOffsetX: seededRange(hash, 16, -1300, 1300),
@@ -135,11 +146,12 @@ function createVariedTerrainContext(normalizedSeed: string, hash: number): Terra
   };
 }
 
-function createFloatingIslandTerrainContext(normalizedSeed: string, hash: number): TerrainContext {
+function createFloatingIslandTerrainContext(normalizedSeed: string, hash: number, treeGeneration: TreeGeneration): TerrainContext {
   return {
     seed: normalizedSeed,
     mode: "generated",
     profile: "floating-islands",
+    treeGeneration,
     continentOffsetX: seededRange(hash, 0, -900, 900),
     continentOffsetZ: seededRange(hash, 8, -900, 900),
     detailOffsetX: seededRange(hash, 16, -1300, 1300),
@@ -350,14 +362,17 @@ function generateFloatingIslandColumn(
 }
 
 function getFloatingIslandColumn(wx: number, wz: number, terrain: TerrainContext): FloatingIslandColumn | null {
+  const reach = isLanternReach(terrain.seed, terrain.profile, terrain.treeGeneration);
+  const distance = reach ? Math.hypot(wx - 2, wz - 2) : 0;
+  if (reach && distance < 30) return getReachColumn(wx, wz);
   const field = getFloatingIslandField(wx, wz, terrain);
-  const threshold = 0.58;
+  const threshold = reach ? 0.58 + 0.54 * (1 - smoothstep(42, 83, distance)) : 0.58;
   if (field.strength < threshold) return null;
 
   // The mask strength now behaves like an island cross-section: broad enough
   // to create playable green plateaus, but steep enough near the rim that the
   // underside tapers into dramatic stone points instead of slabby pancakes.
-  const centerStrength = smoothstep(threshold, 0.9, field.strength);
+  const centerStrength = smoothstep(threshold, reach ? threshold + 0.32 : 0.9, field.strength);
   const ridgeSource = signedFbm2(
     wx * 0.017 + terrain.ridgeOffsetX,
     wz * 0.017 + terrain.ridgeOffsetZ,
@@ -376,7 +391,10 @@ function getFloatingIslandColumn(wx: number, wz: number, terrain: TerrainContext
     plateauLift * 5 +
     ridge * centerStrength * 3 +
     detail * (1 + centerStrength);
-  const top = Math.floor(clamp(baseTop, 34, WORLD_HEIGHT - 10));
+  // Let the approach islands fall below the three crowns. Otherwise their
+  // dark rims run straight through the trunks when seen from the overlook.
+  const basin = reach ? 18 * (1 - smoothstep(96, 168, distance)) : 0;
+  const top = Math.floor(clamp(baseTop - basin, 34, WORLD_HEIGHT - 10));
   const undersideTaper = Math.pow(centerStrength, 1.65);
   const thickness = Math.floor(clamp(
     2 + undersideTaper * 36 + ridge * undersideTaper * 8 + Math.max(0, -detail) * 3,
@@ -415,7 +433,11 @@ function getFloatingIslandField(
   );
   const skyGap = (1 - smoothstep(0.035, 0.18, Math.abs(skyGapSource))) * 0.2;
   const distanceFromSpawn = Math.hypot(wx - 2, wz - 2);
-  const spawnIsland = 1 - smoothstep(28, 76, distanceFromSpawn);
+  // The Reach starts in a wide sky gap. A broken chain of smaller outcrops
+  // joins its three walks to the ordinary seeded field beyond the inlet.
+  const spawnIsland = isLanternReach(terrain.seed, terrain.profile, terrain.treeGeneration)
+    ? (0.205 + signedFbm2(wx * 0.047 + 12, wz * 0.047 - 13, 3) * 0.32) * (1 - smoothstep(110, 235, distanceFromSpawn))
+    : 1 - smoothstep(28, 76, distanceFromSpawn);
   const strength = clamp(broad * 0.34 + blob * 0.48 + tornEdge * 0.08 + spawnIsland * 0.74 - skyGap, 0, 1);
   const heightNoise = signedFbm2(
     wx * 0.004 + terrain.continentOffsetX,
@@ -433,6 +455,9 @@ function getFloatingIslandSurfaceBlock(
 ): BlockId {
   const island = getFloatingIslandColumn(wx, wz, terrain);
   if (!island || height <= 0) return BLOCK.air;
+  if (isLanternReach(terrain.seed, terrain.profile, terrain.treeGeneration) && Math.hypot(wx - 2, wz - 2) < 30) {
+    return BLOCK.moss;
+  }
 
   const climate = normalizedFbm2(
     wx * 0.013 + terrain.climateOffsetX,
@@ -498,24 +523,38 @@ function decorateChunkTrees(
 
   const ox = cx * CHUNK_SIZE;
   const oz = cz * CHUNK_SIZE;
-  const minCellX = Math.floor((ox - TREE_CANOPY_RADIUS) / TREE_CANDIDATE_GRID_SIZE);
-  const maxCellX = Math.floor((ox + CHUNK_SIZE - 1 + TREE_CANOPY_RADIUS) / TREE_CANDIDATE_GRID_SIZE);
-  const minCellZ = Math.floor((oz - TREE_CANOPY_RADIUS) / TREE_CANDIDATE_GRID_SIZE);
-  const maxCellZ = Math.floor((oz + CHUNK_SIZE - 1 + TREE_CANOPY_RADIUS) / TREE_CANDIDATE_GRID_SIZE);
+  const reach = terrain.treeGeneration === "canopy" ? CANOPY_REACH : TREE_CANOPY_RADIUS;
+  const showcase = isLanternReach(terrain.seed, terrain.profile, terrain.treeGeneration);
+  if (showcase) {
+    for (const tree of REACH_TREES) {
+      if (tree.x < ox - reach || tree.x >= ox + CHUNK_SIZE + reach ||
+          tree.z < oz - reach || tree.z >= oz + CHUNK_SIZE + reach) continue;
+      stampCanopy(tree.x, tree.y, tree.z, tree.species, tree.seed, cx, cz, blocks);
+    }
+  }
+  const minCellX = Math.floor((ox - reach) / TREE_CANDIDATE_GRID_SIZE);
+  const maxCellX = Math.floor((ox + CHUNK_SIZE - 1 + reach) / TREE_CANDIDATE_GRID_SIZE);
+  const minCellZ = Math.floor((oz - reach) / TREE_CANDIDATE_GRID_SIZE);
+  const maxCellZ = Math.floor((oz + CHUNK_SIZE - 1 + reach) / TREE_CANDIDATE_GRID_SIZE);
 
   for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ += 1) {
     for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
       const root = createTreeRootCandidate(cellX, cellZ, terrain);
       if (
-        root.x < ox - TREE_CANOPY_RADIUS ||
-        root.x >= ox + CHUNK_SIZE + TREE_CANOPY_RADIUS ||
-        root.z < oz - TREE_CANOPY_RADIUS ||
-        root.z >= oz + CHUNK_SIZE + TREE_CANOPY_RADIUS
+        root.x < ox - reach ||
+        root.x >= ox + CHUNK_SIZE + reach ||
+        root.z < oz - reach ||
+        root.z >= oz + CHUNK_SIZE + reach
       ) {
         continue;
       }
 
-      placeTreeInChunk(root.x, root.z, root.hash, cx, cz, blocks, terrain);
+      if (terrain.treeGeneration === "canopy") {
+        if (showcase && Math.hypot(root.x - 2, root.z - 2) < 32) continue;
+        placeCanopyInChunk(root.x, root.z, root.hash, cx, cz, blocks, terrain);
+      } else {
+        placeTreeInChunk(root.x, root.z, root.hash, cx, cz, blocks, terrain);
+      }
     }
   }
 }
@@ -533,6 +572,73 @@ function createTreeRootCandidate(
     z: cellZ * TREE_CANDIDATE_GRID_SIZE + jitterZ,
     hash
   };
+}
+
+function chooseCanopy(
+  x: number, y: number, z: number, surface: BlockId, hash: number, terrain: TerrainContext
+): CanopyBlock | null {
+  const chance = hashUnit(hash ^ 0xc2b2ae35);
+  const variation = hashUnit(hash ^ 0x14d26f51);
+  const islands = terrain.profile === "floating-islands";
+  const height = getTerrainFeatureHeight(y, terrain);
+  const rim = islands && (
+    getTerrainHeight(x + 4, z, terrain) === 0 || getTerrainHeight(x - 4, z, terrain) === 0 ||
+    getTerrainHeight(x, z + 4, terrain) === 0 || getTerrainHeight(x, z - 4, terrain) === 0
+  );
+  const grove = getTreeProbability(x, z, y, terrain);
+  // Exposed stone benches are deliberately sparse. A lone amber crown
+  // should stand out against a ridge well before the hanging pods resolve.
+  if (rim && chance < 0.24) return BLOCK.rainWillow;
+  if (surface === BLOCK.stone) return !islands && chance < 0.043 ? BLOCK.lanternAsh : null;
+  if (!islands && height >= 23 && chance < 0.066) return BLOCK.lanternAsh;
+  if (chance >= 0.026 + grove * 0.84) return null;
+  if (islands) {
+    if (variation < 0.14) return BLOCK.lanternAsh;
+    return variation < 0.65 ? BLOCK.rainWillow : BLOCK.honeyOak;
+  }
+  if (height <= 14 && variation < 0.37) return BLOCK.rainWillow;
+  return variation < 0.057 ? BLOCK.lanternAsh : BLOCK.honeyOak;
+}
+
+function hasTreeSpacing(x: number, z: number, hash: number, terrain: TerrainContext): boolean {
+  const cellX = Math.floor(x / TREE_CANDIDATE_GRID_SIZE);
+  const cellZ = Math.floor(z / TREE_CANDIDATE_GRID_SIZE);
+  const priority = hashUnit(hash ^ 0xc2b2ae35);
+  // Every root sees the same competing candidates, including just outside
+  // the chunk. Jitter the spacing without lining up trunks on a visible grid.
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const other = createTreeRootCandidate(cellX + dx, cellZ + dz, terrain);
+      if ((x - other.x) ** 2 + (z - other.z) ** 2 >= 49) continue;
+      if (hashUnit(other.hash ^ 0xc2b2ae35) < priority) return false;
+    }
+  }
+  return true;
+}
+
+function placeCanopyInChunk(
+  x: number, z: number, hash: number, cx: number, cz: number, blocks: Uint8Array, terrain: TerrainContext
+): void {
+  if ((x - 2) ** 2 + (z - 2) ** 2 < 64) return;
+  const y = getTerrainHeight(x, z, terrain);
+  if (y < 7 || y + CANOPY_HEIGHT >= WORLD_HEIGHT) return;
+  const surface = getTerrainSurfaceBlock(x, z, y, terrain);
+  if (surface === BLOCK.sand || !isTreeFriendlySlope(x, z, y, terrain)) return;
+  const species = chooseCanopy(x, y, z, surface, hash, terrain);
+  if (!species || !hasTreeSpacing(x, z, hash, terrain)) {
+    if (surface === BLOCK.moss) placeFloatingIslandBushPatch(x, z, hash, cx, cz, blocks, terrain, y);
+    return;
+  }
+  stampCanopy(x, y, z, species, hash, cx, cz, blocks);
+}
+
+function stampCanopy(
+  x: number, y: number, z: number, species: CanopyBlock, hash: number, cx: number, cz: number, blocks: Uint8Array
+): void {
+  for (const cell of growCanopyTree(species, hash)) {
+    setDecoratedBlockIfInside(cx, cz, blocks, x + cell.x, y + cell.y, z + cell.z, cell.block, cell.block === BLOCK.wood);
+  }
 }
 
 function placeTreeInChunk(
@@ -677,7 +783,7 @@ function setDecoratedBlockIfInside(
 
   const blockIndex = index(lx, y, lz);
   const existingBlock = blocks[blockIndex];
-  if (existingBlock !== BLOCK.air && !(replaceLeaves && existingBlock === BLOCK.leaves)) return;
+  if (existingBlock !== BLOCK.air && !(replaceLeaves && isLeafBlock(existingBlock))) return;
   blocks[blockIndex] = block;
 }
 

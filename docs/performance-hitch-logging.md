@@ -35,6 +35,10 @@ metadata. Use them to tie hitch logs to the exact code pass that produced them.
 
 ## Runtime Hitch Records
 
+The Lights section in F3 and hitch records distinguish selected Lamp sources
+from Lantern Ash pods using spare point lights. Active proxies count both.
+Block-light-only overflow counts Lamps, since pods have no voxel-light field.
+
 The debug overlay and hitch logger capture:
 
 - 45ms+ frame spikes.

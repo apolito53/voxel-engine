@@ -17,14 +17,13 @@ promoted work, not every fun idea that crosses the room.
 - Sunwashed's stronger-noise material set and connected tiling are implemented
   in `v0.24.0`; see [the art workflow](docs/terrain-art.md). All three study sets
   and earlier comparison passes are retained for future biome work.
-- Leaf cutouts and light transmission are implemented in `v0.25.0`, with
-  irregular gap shapes replacing the plus-sign pattern in `v0.25.3`; see
-  [the foliage contract](docs/terrain-art.md#leaf-cutouts). Further foliage art
-  and biome work remain open directions without a chosen next implementation.
+- Honey Oak, Rain Willow and Lantern Ash joined the original irregular leaf
+  cutouts in `v0.28.0`. See [canopy trees](docs/terrain-art.md#canopy-trees)
+  for the editable sources, lighting and save boundary. Biomes remain open.
 - Port the *First Uneasy Night* pines as a tree type in the base engine's seeded
   terrain. Keep the five tiers of drooping blue-green boughs and the variation
   in tree height and canopy width. See the [prototype geometry and palette](https://github.com/apolito53/voxel-engine-v2/blob/b203feae08032d652f72de7dec585b589b07c81a/src/firstNightArt.ts#L61-L110)
-  and the [base tree generator](src/terrain.ts).
+  and the [canopy generator](src/canopyTrees.ts).
 - Stop polishing debris unless logs or playtesting show a blocking regression.
   The engine is stable enough to start adding gameplay-relevant systems again.
 - Best next gameplay-feel lanes:
@@ -253,7 +252,13 @@ follow-ups do not change the gameplay priorities above.
 
 ## Development Follow-up: CI Rigid-Debris Validation
 
-Latest matching repro: the [2026-11-15 leaf-gap delivery check](https://github.com/apolito53/voxel-engine/actions/runs/43683470249)
+The 2026-12-12 Lantern Reach check also reproduced the partial-height rubble
+assertion on Windows / Node 24.22.3. The isolated case and a full 446-case
+retry passed with identical physics and test code. See the ignored
+`logs/visual-runs/2026-12-11-lantern-reach/` files `full-028b.txt`,
+`rubble-isolated.txt` and `full-028c.txt`.
+
+The [2026-11-15 leaf-gap delivery check](https://github.com/apolito53/voxel-engine/actions/runs/43683470249)
 failed both attempts at the fast-fall collider assertion with the Rapier WASM
 trap/recovery error. The isolated case passed locally; physics source was
 unchanged. Excerpts are retained under `logs/visual-runs/2026-11-15-natural-leaf-gaps/`.

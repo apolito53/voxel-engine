@@ -7,8 +7,16 @@ import type { QualityPreset } from "./qualityPresets";
 
 const LOCAL_LIGHT_IDLE_Y = -10000;
 
+export type CanopyLight = {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly intensity: number;
+};
+
 export type LocalLightRendererStats = {
   readonly sourceCount: number;
+  readonly podPointLights: number;
   readonly activePointLights: number;
   readonly pointLightCapacity: number;
   readonly allocatedPointLights: number;
@@ -19,6 +27,7 @@ export type LocalLightRendererStats = {
 function createEmptyLocalLightRendererStats(allocatedPointLights = 0): LocalLightRendererStats {
   return {
     sourceCount: 0,
+    podPointLights: 0,
     activePointLights: 0,
     pointLightCapacity: 0,
     allocatedPointLights,
@@ -36,11 +45,12 @@ export class LocalLightRenderer {
     this.scene = scene;
   }
 
-  update(sources: readonly LocalLightSelection[], preset: QualityPreset): void {
+  update(sources: readonly LocalLightSelection[], preset: QualityPreset, pods: readonly CanopyLight[] = []): void {
     const pointLightCapacity = normalizePointLightCapacity(preset.localLightPointProxyCapacity);
     this.ensureLightPool(pointLightCapacity);
 
     let activePointLights = 0;
+    let activePods = 0;
     let shadowCastingPointLights = 0;
     for (let index = 0; index < this.lights.length; index += 1) {
       const light = this.lights[index];
@@ -51,6 +61,21 @@ export class LocalLightRenderer {
 
       const source = sources[index];
       if (!source) {
+        // Every player Lamp gets first refusal. Pod spill only occupies spare
+        // slots and never changes the preset's shader or shadow budget.
+        const pod = pods[index - sources.length];
+        if (pod) {
+          light.visible = true;
+          light.castShadow = false;
+          light.color.setHex(0xff8835);
+          light.intensity = pod.intensity;
+          light.distance = 8;
+          light.decay = 1.65;
+          light.position.set(pod.x, pod.y, pod.z);
+          activePointLights++;
+          activePods++;
+          continue;
+        }
         // Keep every slot inside the current preset's budget visible at zero
         // intensity. Three.js compiles the visible light count into material
         // programs, so source churn must not create a new shader variant.
@@ -81,12 +106,13 @@ export class LocalLightRenderer {
 
     this.lastStats = {
       sourceCount: sources.length,
+      podPointLights: activePods,
       activePointLights,
       pointLightCapacity,
       allocatedPointLights: this.lights.length,
       // Overflow Lamps still glow and illuminate terrain through cached voxel
       // block light. They skip only the expensive per-fragment PointLight pass.
-      blockLightOnlySources: Math.max(0, sources.length - activePointLights),
+      blockLightOnlySources: Math.max(0, sources.length - (activePointLights - activePods)),
       shadowCastingPointLights
     };
   }

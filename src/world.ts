@@ -72,7 +72,7 @@ import {
   type PartialBlockSurfaceSample
 } from "./partialBlocks";
 import { normalizeTerraformerSize } from "./terraformerSettings";
-import { createTerrainContext, generateChunkBlocks, type TerrainContext, type TerrainProfile } from "./terrain";
+import { createTerrainContext, generateChunkBlocks, type TerrainContext, type TerrainProfile, type TreeGeneration } from "./terrain";
 import {
   createBlockLightNeighborKey,
   getBlockLightIndex,
@@ -152,6 +152,7 @@ export type WorldOptions = {
   readonly storage?: ChunkStorage;
   readonly seed?: string;
   readonly terrainProfile?: TerrainProfile;
+  readonly treeGeneration?: TreeGeneration;
   readonly workerPool?: WorkerPool | null;
 };
 
@@ -1058,11 +1059,11 @@ export class VoxelWorld implements CollisionWorld {
   private readonly localLightBlockKeysByChunk: Map<string, Set<string>>;
   private partialBlockGeometryRevision: number;
 
-  constructor({ storage = createNullChunkStorage(), seed = "", terrainProfile, workerPool = null }: WorldOptions = {}) {
+  constructor({ storage = createNullChunkStorage(), seed = "", terrainProfile, treeGeneration, workerPool = null }: WorldOptions = {}) {
     this.chunks = new Map();
     this.storage = storage;
     this.seed = String(seed || "");
-    this.terrain = createTerrainContext(this.seed, terrainProfile);
+    this.terrain = createTerrainContext(this.seed, terrainProfile, treeGeneration);
     this.terrainProfile = this.terrain.profile;
     // The key set is cheap to keep in memory; full chunk payloads are loaded only when needed.
     this.savedChunkKeys = new Set();
@@ -1126,14 +1127,15 @@ export class VoxelWorld implements CollisionWorld {
     storage: ChunkStorage,
     scene: THREE.Scene,
     seed = "",
-    terrainProfile?: TerrainProfile
+    terrainProfile?: TerrainProfile,
+    treeGeneration?: TreeGeneration
   ): Promise<void> {
     await this.flushStorageWrites();
     this.storageGeneration += 1;
     this.disposeLoadedChunks(scene);
     this.storage = storage;
     this.seed = String(seed || "");
-    this.terrain = createTerrainContext(this.seed, terrainProfile);
+    this.terrain = createTerrainContext(this.seed, terrainProfile, treeGeneration);
     this.terrainProfile = this.terrain.profile;
     this.savedChunks.clear();
     this.blockDamage.clear();
@@ -1536,7 +1538,8 @@ export class VoxelWorld implements CollisionWorld {
       cx,
       cz,
       seed: this.seed,
-      terrainProfile: this.terrainProfile
+      terrainProfile: this.terrainProfile,
+      treeGeneration: this.terrain.treeGeneration
     };
     const handle = this.workerPool.enqueue<ChunkGenerateJobPayload, VoxelWorldWorkerResult>({
       type: CHUNK_GENERATE_JOB,

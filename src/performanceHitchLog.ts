@@ -589,9 +589,10 @@ function addRenderDetails(
       `${diagnostics.renderer.geometries} geo, ${diagnostics.renderer.textures} tex`
     );
   }
-  if (stats.localLights.sourceCount > 0) {
+  if (stats.localLights.sourceCount > 0 || stats.localLights.podPointLights > 0) {
     details.push(
       `${stats.localLights.sourceCount} lamp sources, ` +
+      `${stats.localLights.podPointLights} pod lights, ` +
       `${stats.localLights.activePointLights}/${stats.localLights.pointLightCapacity} point proxies, ` +
       `${stats.localLights.blockLightOnlySources} block-light-only`
     );

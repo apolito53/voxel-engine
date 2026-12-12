@@ -1,30 +1,33 @@
 # Terrain Art
 
-Sunwashed with the stronger noise pass is the selected terrain art in v0.24.0.
-The complete source set has 14 face families, each containing 64 opaque 32×32 tiles:
-16 shared-corner patterns with four interior alternatives. The retained
+Sunwashed keeps the stronger noise pass selected for v0.24.0. Its 14 original
+face families use opaque source pixels. The three [canopy families](#canopy-trees)
+added in v0.28.0 use binary cutouts. Each family contains 64 slots of 32×32
+pixels with 16 corner patterns and four interior alternatives. The retained
 [Sunwashed, Wildwood and Mineral Frontier studies](../assets/terrain/studies-2026-11-08/README.md)
 remain available for future biome work, with their original comparison passes.
 
 ## Editable source and exports
 
 - [Sunwashed manifest](../assets/terrain/sunwashed/manifest.json): the ordered
-  list of 14 native Workshop sources, preview PNGs, edge modes and representative
+  list of 17 native Workshop sources, preview PNGs, edge modes and representative
   colors. Each editable sheet is 256×256, with tiles in an 8×8 grid.
 - [Study provenance](../assets/terrain/sunwashed/provenance.json): exact pixel
   hashes connecting grass top, dirt, stone and bark to the selected study.
 - [Export verification](../assets/terrain/sunwashed/verification.json): palette,
   opacity, tile counts and compatible-edge checks from the latest export.
-- [Compact runtime art](../src/assets/terrain-art.json): RGB palette and indexed
-  rows, decoded synchronously at material creation.
-- [Runtime and UI atlas](../src/assets/terrain-atlas.png): 1024×896 pixels,
-  32 columns by 28 rows. Each family occupies 64 consecutive tile slots.
+- [Compact runtime art](../src/assets/terrain-art.json) uses indexed RGB rows.
+  Only the three cutout families reserve a space for a transparent pixel.
+- The [runtime and UI atlas](../src/assets/terrain-atlas.png) is 1024×1088,
+  32 columns by 34 rows. Each family occupies 64 consecutive tile slots.
+- [Canopy originals](../assets/terrain/canopy/README.md) include the layered
+  portraits, cutout studies and the separate 24-sprig sheet for moving details.
 
 All artwork is original and authored through Pixel Workshop's actual
 `createDocument`, `applyCommands`, `composite` and PNG-export engine. The pinned
 source is [Workshop commit 718f177](https://github.com/apolito53/pixel-workshop/tree/718f17700084a8c356e3babe6b17b7774a570c1e).
-Workshop is an authoring tool, not a game dependency. Its 512px document limit
-is why editable families are separate sheets rather than one oversized file.
+Only the authoring scripts require Workshop. Its 512px document limit keeps
+editable families in separate sheets.
 
 ## Editing and regenerating
 
@@ -34,17 +37,27 @@ import the pinned shared TypeScript engine directly. From the repository root:
 
 ```powershell
 node scripts/export_sunwashed_art.mjs C:/path/to/pixel-workshop
+node scripts/author_canopy_sprigs.mjs C:/path/to/pixel-workshop --export-only
 ```
 
-An optional second argument selects another source directory containing the
-manifest and sheets. The exporter composites the native sources, checks their
+The first command accepts an optional second path to a directory containing
+the manifest and sheets. It composites the native sources, checks their
 edge contracts and opacity, limits the global palette to 91 indexed symbols,
 and rebuilds the runtime JSON, atlas, family PNGs and verification report.
-It preserves editable source files.
+The second command exports the [sprig sheet](../assets/terrain/canopy/sprigs.pixel.json)
+as a PNG and [runtime data](../src/assets/canopy-sprigs.json). Both commands
+preserve editable source files.
 
-[author_sunwashed_art.mjs](../scripts/author_sunwashed_art.mjs) recreates the
-native sources from the accepted study and the complementary face recipes.
-Running it replaces those sources; use the exporter to preserve hand edits.
+Only run the following recipes to intentionally replace their native sheets.
+
+- [author_sunwashed_art.mjs](../scripts/author_sunwashed_art.mjs) recreates
+  the original 14 sources. It preserves the canopy entries in the manifest.
+- [author_canopy_art.mjs](../scripts/author_canopy_art.mjs) rebuilds the
+  three connected sheets from the spray studies and exports the atlas.
+- [author_canopy_sprigs.mjs](../scripts/author_canopy_sprigs.mjs) without
+  `--export-only` repaints the 24 wind-animated drawings and exports them.
+
+Each recipe takes the same Workshop path as its first argument.
 The ignored local engine snapshot from the initial pass remains under
 `logs/visual-runs/2026-11-07-art-upgrade/workshop-engine/` in the canonical
 checkout. A separate checkout of the pinned revision is equally suitable.
@@ -69,12 +82,11 @@ use X/Z; side faces use the horizontal face axis and world Y. Tile selection
 stays in the fragment shader, so greedy quads need no per-block subdivisions.
 Irregular damage faces still use the existing dominant-axis projection.
 
-Ten families connect on both image axes. Grass/moss side art deliberately puts
+Thirteen families connect on both image axes. Grass/moss side art deliberately puts
 vegetation above earth, so those two families join horizontally; vertically
 stacked caps retain their block-by-block boundary. Wood end grain and lamps
 are object motifs with four alternatives repeated over the corner masks.
-The manifest owns the mode of each family; do not require all 14 families to
-connect in both directions.
+The manifest owns the mode of each family.
 
 The canvas atlas stores its first row at the top. With `CanvasTexture.flipY`
 enabled, the shader maps image row R to GPU row `rows - 1 - R`. Local V grows
@@ -84,9 +96,9 @@ Keep this orientation consistent with UI crops and exporter row order.
 
 ## Leaf cutouts
 
-Since v0.25.0, [leafCutout.ts](../src/leafCutout.ts) applies a stable, clustered pixel cutout over the
-authored Sunwashed color. The editable sheets, RGB atlas and retained studies
-remain intact. The gaps use world-space face coordinates and vary between
+For the original Leaves block, [leafCutout.ts](../src/leafCutout.ts) applies a
+stable, clustered pixel cutout over the opaque Sunwashed art. The gaps use
+world-space face coordinates and vary between
 successive planes, so stacked foliage does not repeat a clear tunnel through
 the entire canopy. The same discard rule must run in the visible material and
 directional shadow depth material; the sun-glare query uses the visible
@@ -112,6 +124,38 @@ through, and passes Lamp block light with its normal one-level-per-cell decay.
 The sky baseline is still a binary outdoor/sealed classification; directional
 cutout shadows supply the filtered sunlight. Partial damage retains the leaf
 rule. Bushes and opaque building materials keep their previous behavior.
+
+## Canopy trees
+
+Honey Oak, Rain Willow and Lantern Ash each have 64 distinct cutouts. The
+[authoring recipe](../scripts/author_canopy_art.mjs) samples irregular patches
+from the study and finds low-cost paths through overlapping strips. The shared
+edges match in color **and** transparency. About 38% of each sheet is open.
+A world-plane offset in the [selector](../src/blockTextureTiles.ts) varies the
+pattern through stacked layers while keeping adjacent faces connected. The
+visible, depth and distance shaders sample the same alpha on full and cut
+blocks. The original Leaves mask runs only on that original material.
+
+[Tree shapes](../src/canopyTrees.ts) start with face-connected wooden limbs.
+Overlapping clusters fill out a broad oak, trailing willow or crooked ash.
+Every chunk stamps just its own part of a tree from the same seeded root.
+See [world generation and saves](architecture.md#items-inventory-and-persistence) for compatibility and
+[Lantern Reach](controls.md#world-flow) for the sunset walk.
+
+[Surface details](../src/canopyDetails.ts) come from intact blocks and clear
+space around them. The [renderer](../src/canopyRenderer.ts) keeps five bounded
+instance batches for sprigs, apples, pods, sparks and falling leaves. The
+[meshes](../src/canopyMeshes.ts) animate from a shared play clock. The same
+wind moves sprigs and their shadow casters. Each pod has its own ignition
+phase. Nearby pods borrow spare point lights after player Lamps. Potato keeps
+the glowing geometry and glints without the local spill. The decorations
+are visual only. Removing or carving an anchor drops its decorations.
+
+On browsers with parallel shader compilation, loading a canopy save starts
+compiling terrain and detail materials with the active preset's light count
+before chunks arrive. The sun-glare occlusion pass uses a separate linear
+output program. Check both the first view and the first turn into the sun in
+a fresh browser profile when changing these shaders.
 
 ## Color, previews and resources
 
@@ -146,3 +190,7 @@ normal and narrow widths. Native-sheet inspection and CPU hash tests do not
 establish browser shader compilation or in-world lighting by themselves.
 For leaves, also inspect sky and opaque blocks through the gaps, layered
 canopies, their filtered sun shadows, Lamp spill, and partially carved foliage.
+Use [the canopy cases](../tests/canopy.ts) in world, lighting and builder for
+legacy chunk fingerprints, worker parity, walkable bridges, planting, perches,
+motion bounds, removal and light priority. In Chrome, travel each path and
+check dusk, a partial cut under a pod, world exit, reload and Potato mode.

@@ -220,6 +220,8 @@ import {
 import { SUN_OFFSET, getDirectSunHorizonFade, getSolarDirection } from "./lighting";
 import { SunGlare } from "./sunGlare";
 import { LocalLightRenderer } from "./localLightRenderer";
+import { CanopyRenderer } from "./canopyRenderer";
+import { isLanternReach, LANTERN_REACH_SEED, LANTERN_REACH_SPAWN } from "./lanternReach";
 import { MinimapRenderer } from "./minimap";
 import { createNovaChatReply, createNovaTerminalRoute, NOVA_CHAT_TOGGLE_KEY } from "./novaChat";
 import { NovaChatPanel } from "./novaChatPanel";
@@ -522,6 +524,7 @@ const worldSeedInput = requireElement<HTMLInputElement>("#world-seed-input");
 const worldTypeSelect = requireElement<HTMLSelectElement>("#world-type-select");
 const randomSeedButton = requireElement<HTMLButtonElement>("#random-seed-button");
 const superflatWorldButton = requireElement<HTMLButtonElement>("#superflat-world-button");
+const groveButton = requireElement<HTMLButtonElement>("#lantern-reach");
 const worldSaveOrigin = requireElement<HTMLElement>("#world-save-origin");
 const homeWorldList = requireElement<HTMLElement>("#home-world-list");
 const deleteWorldDialog = requireElement<HTMLElement>("#delete-world-dialog");
@@ -699,6 +702,7 @@ const cloudShadowDebug = new CloudShadowDebug(scene, cloudShadowGuidesOverlay);
 const horizonMatte = new HorizonMatte(WORLD_FOG_COLOR);
 scene.add(horizonMatte.object);
 const localLightRenderer = new LocalLightRenderer(scene);
+const canopyRenderer = new CanopyRenderer(scene);
 
 const worldMaterial = createWorldBlockMaterial();
 const partialBlockMaterial = createWorldBlockMaterial({ side: THREE.DoubleSide });
@@ -1351,6 +1355,7 @@ async function startApp(): Promise<void> {
       storage: await createStorageForSavedWorld(initialWorld),
       seed: initialWorld.seed,
       terrainProfile: initialWorld.terrainProfile,
+      treeGeneration: initialWorld.treeGeneration,
       workerPool
     });
     await world.loadSavedChunkIndex();
@@ -1529,6 +1534,9 @@ function wireMenuControls(): void {
   }, eventListenerOptions);
   superflatWorldButton.addEventListener("click", () => {
     void createSuperflatWorld();
+  }, eventListenerOptions);
+  groveButton.addEventListener("click", () => {
+    void createLanternReach();
   }, eventListenerOptions);
   for (const versionButton of versionButtons) {
     versionButton.addEventListener("click", openChangelogDialog, eventListenerOptions);
@@ -2759,12 +2767,15 @@ function animate(): void {
       debugPlayerChunk.cz,
       qualityController.chunkRenderRadius
     );
+    const canopyLights = canopyRenderer.update(activeWorld, camera.position,
+      activePlayer.active && !document.hidden ? delta : 0, dayNightVisualState.dayFactor, qualityController.preset);
     localLightRenderer.update(
       activeWorld.getLocalLightSources(
         camera.position,
         qualityController.preset.localLightRadiusMeters
       ),
-      qualityController.preset
+      qualityController.preset,
+      canopyLights
     );
     debugPartialMeshStats = partialBlockMeshField.getStats();
     recordTimingSection("meshMs");
@@ -3245,6 +3256,12 @@ function renderHotbar(): void {
   const laneNode = document.createElement("div");
   laneNode.className = "hotbar-lane";
   laneNode.textContent = laneLabel;
+  if (inventoryState.activeLane === "blocks") {
+    const selection = document.createElement("span");
+    selection.className = "hotbar-block-name";
+    selection.textContent = " · " + getSelectedBuilderBlockName();
+    laneNode.appendChild(selection);
+  }
 
   const slotsNode = document.createElement("div");
   slotsNode.className = "hotbar-slots";
@@ -5503,6 +5520,21 @@ function readSelectedWorldTerrainProfile(): TerrainProfile {
   return CREATE_WORLD_TERRAIN_PROFILES.has(value) ? value : DEFAULT_WORLD_TERRAIN_PROFILE;
 }
 
+async function createLanternReach(): Promise<void> {
+  if (worldTransitioning || inWorld || groveButton.disabled) return;
+  groveButton.disabled = true;
+  try {
+    const registry = requireWorldRegistry();
+    const names = new Set((await registry.listWorlds()).map(world => world.name));
+    let name = "Lantern Reach";
+    for (let n = 2; names.has(name); n++) name = `Lantern Reach ${n}`;
+    const world = await registry.createWorld(name, LANTERN_REACH_SEED, "floating-islands");
+    await loadWorld(world.id);
+  } finally {
+    groveButton.disabled = false;
+  }
+}
+
 async function createSuperflatWorld(): Promise<void> {
   if (worldTransitioning) return;
 
@@ -5536,7 +5568,9 @@ async function loadWorld(worldId: string): Promise<void> {
     const savedWorld = await registry.getActiveWorld();
     const chunkStorage = await createStorageForSavedWorld(savedWorld);
     const savedLoadState = migrateSavedPlayerStateHeight(savedWorld);
-    const loadOrigin = savedLoadState?.feetPosition ?? { x: 2, y: 0, z: 2 };
+    const arrival = savedLoadState ?? (isLanternReach(savedWorld.seed, savedWorld.terrainProfile, savedWorld.treeGeneration)
+      ? LANTERN_REACH_SPAWN : undefined);
+    const loadOrigin = arrival?.feetPosition ?? { x: 2, y: 0, z: 2 };
     const shouldPersistMigratedPlayerState = hasLegacyExpandedHeightPlayerState(savedWorld);
     setDayNightState(normalizeDayNightState(savedWorld.dayNightState), {
       persist: false,
@@ -5546,7 +5580,8 @@ async function loadWorld(worldId: string): Promise<void> {
     // Loading from the home screen is the only place world slots swap into the active engine.
     friendlyNpcs.clear();
     birdWildlife.clear();
-    await activeWorld.switchStorage(chunkStorage, scene, savedWorld.seed, savedWorld.terrainProfile);
+    canopyRenderer.clear();
+    await activeWorld.switchStorage(chunkStorage, scene, savedWorld.seed, savedWorld.terrainProfile, savedWorld.treeGeneration);
     applySavedInventoryState(savedWorld, activeWorldId);
     pauseTabs.select("settings-button");
     settingsTabs.select("settings-tab-graphics");
@@ -5555,6 +5590,15 @@ async function loadWorld(worldId: string): Promise<void> {
     clearPendingPartialBlockMeshJobs();
     renderedPartialBlockRevision = -1;
     lastPartialBlockMeshUpdateMs = 0;
+    if (savedWorld.treeGeneration === "canopy" && renderer.extensions.has("KHR_parallel_shader_compile")) {
+      const preset = qualityController.preset;
+      localLightRenderer.update([], preset);
+      try {
+        canopyRenderer.prepare(renderer, camera, worldMaterial, preset.sunGlareOcclusion && preset.sunGlareStrength > 0);
+      } finally {
+        localLightRenderer.hide();
+      }
+    }
     await activeWorld.preloadSavedChunksAround(
       loadOrigin.x,
       loadOrigin.z,
@@ -5566,7 +5610,7 @@ async function loadWorld(worldId: string): Promise<void> {
       qualityController.initialLoadRadius
     );
     activeWorld.rebuildDirty(scene, worldMaterial, qualityController.chunkRebuildBudget);
-    const loadState = savedLoadState ?? createDefaultPlayerLocation(activeWorld, 2, 2);
+    const loadState = arrival ?? createDefaultPlayerLocation(activeWorld, 2, 2);
     placePlayerAtSavedLocation(activePlayer, activeWorld, loadState);
     camera.getWorldDirection(direction);
     novaPilot.setActive(true, camera.position, direction, activeWorld);
@@ -5686,6 +5730,7 @@ async function exitToHome(): Promise<void> {
     clearToys();
     await activeWorld.flushStorageWrites();
     activeWorld.disposeLoadedChunks(scene);
+    canopyRenderer.clear();
     partialBlockMeshField.clear();
     clearPendingPartialBlockMeshJobs();
     renderedPartialBlockRevision = -1;
@@ -6033,6 +6078,7 @@ function disposeRuntime(): void {
   partialBlockMeshField.dispose();
   workerPool.dispose();
   localLightRenderer.dispose();
+  canopyRenderer.dispose();
   horizonMatte.dispose();
   skybox.dispose();
   cloudLayer.dispose();

@@ -28,6 +28,13 @@ The Sunwashed art set supplies 32×32 pixel materials and matching block
 previews. Its [editable Pixel Workshop source and export workflow](docs/terrain-art.md)
 live in this repository alongside the game-ready textures.
 
+Choose **Lantern Reach** on the home screen to create a Floating Islands
+world at sunset. Three paths lead to a Honey Oak, a Rain Willow and a Lantern
+Ash. The same species grow in new Varied Terrain and Floating Islands saves.
+Existing worlds keep their generation rules. Use the new leaf blocks or
+[plant a tree from Nova Terminal](docs/controls.md#nova-terminal) in any world.
+See [the original day and dusk paintings](assets/terrain/canopy/README.md).
+
 World units are metric: `1 block = 1 meter`. The active world volume is 96m
 tall, with legacy 48m edited chunk saves expanded on read so older maps remain
 aligned with the current terrain profile.
@@ -41,8 +48,8 @@ Type` selector for `Varied Terrain`, `Floating Islands`, and `Classic Legacy`;
 
 New saved-world seeds default to the newer varied terrain profile with broader
 plains, mountain-scale ridges, cliff-like slope breaks, sandy washes, terraced
-high ground, rocky highlands, and deterministic voxel trees on grassy gentle
-ground. `Floating Islands` worlds generate spawn-safe airborne landmasses with
+high ground, rocky highlands, and deterministic tree groves, with occasional
+ash trees on rocky benches. `Floating Islands` worlds generate spawn-safe airborne landmasses with
 real void between island columns, broader playable plateaus, deeper tapered
 stone undersides, mossy crowns, dark bush clumps, and trees on broad island
 patches. Existing saved worlds without terrain-profile

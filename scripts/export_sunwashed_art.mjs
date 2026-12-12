@@ -5,10 +5,11 @@ import { createHash } from "node:crypto";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const SUNWASHED_KEYS = ["grassTop","grassSide","dirt","stone","sand","ember","rubble","woodSide","woodTop","leaves","mossTop","mossSide","bush","lamp"];
+export const CANOPY_KEYS = ["honeyOak","rainWillow","lanternAsh"];
+export const SUNWASHED_KEYS = ["grassTop","grassSide","dirt","stone","sand","ember","rubble","woodSide","woodTop","leaves","mossTop","mossSide","bush","lamp",...CANOPY_KEYS];
 export const SUNWASHED_SYMBOLS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!$%&()*+,-./:;<=>?@[]^_{|}~";
 export const SUNWASHED_EDGE_MODES = Object.fromEntries(SUNWASHED_KEYS.map(key => [key, ["woodTop","lamp"].includes(key) ? "object" : ["grassSide","mossSide"].includes(key) ? "horizontal" : "connected"]));
-const SIZE=32, COUNT=64, COLUMNS=32, ROWS=28;
+const SIZE=32, COUNT=64, COLUMNS=32, ROWS=SUNWASHED_KEYS.length*COUNT/COLUMNS;
 const packed = (bytes,at) => (bytes[at]*16777216+bytes[at+1]*65536+bytes[at+2]*256+bytes[at+3])>>>0;
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 export function tileRgba(tiles) {
@@ -38,7 +39,9 @@ export async function exportSunwashedArt(workshopRoot,sourceRoot="assets/terrain
   const {encodePng,encodeRgbaPng}=await import(pathToFileURL(resolve(workshopRoot,"lib/png.ts")));
   const manifest=JSON.parse(await readFile(join(sourceRoot,"manifest.json"),"utf8"));
   if(manifest.tileSize!==SIZE||manifest.variants!==COUNT||JSON.stringify(manifest.materials.map(m=>m.key))!==JSON.stringify(SUNWASHED_KEYS))throw Error("Sunwashed manifest order or dimensions differ from the runtime contract.");
+  if(manifest.atlas.columns!==COLUMNS||manifest.atlas.rows!==ROWS)throw Error("Incorrect Sunwashed atlas dimensions.");
   const palette=[], tiles={}, raw={}, previews=[];
+  let transparentPixels=0;
   const atlas=new Uint8Array(COLUMNS*SIZE*ROWS*SIZE*4);
   const report={format:"sunwashed-verification/1",tileSize:SIZE,variants:COUNT,atlas:{columns:COLUMNS,rows:ROWS,width:COLUMNS*SIZE,height:ROWS*SIZE},representativeBlockColors:manifest.representativeBlockColors,families:{}};
   for(const [base,key]of SUNWASHED_KEYS.entries()){
@@ -54,7 +57,13 @@ export async function exportSunwashedArt(workshopRoot,sourceRoot="assets/terrain
         let row="";
         for(let x=0;x<SIZE;x++){
           const at=((Math.floor(t/8)*SIZE+y)*256+(t%8)*SIZE+x)*4;
-          if(rgba[at+3]!==255)throw Error(`${key}[${t}]: transparent pixel ${x},${y}.`);
+          if(rgba[at+3]===0 && CANOPY_KEYS.includes(key)){
+            pixels.push(0);
+            row+=" ";
+            transparentPixels++;
+            continue;
+          }
+          if(rgba[at+3]!==255)throw Error(`${key}[${t}]: unexpected alpha at ${x},${y}.`);
           pixels.push(packed(rgba,at));
           const color="#"+Array.from(rgba.subarray(at,at+3),v=>v.toString(16).padStart(2,"0")).join("");
           let pi=palette.indexOf(color);if(pi<0){pi=palette.length;palette.push(color);}
@@ -68,6 +77,11 @@ export async function exportSunwashedArt(workshopRoot,sourceRoot="assets/terrain
       raw[key].push(pixels);tiles[key].push(indexedRows);
     }
     report.families[key]={...verifySunwashedEdges(raw[key],entry.edgeMode,key),sha256:hash(tileRgba(raw[key]))};
+    if(CANOPY_KEYS.includes(key)){
+      const gaps=raw[key].map(tile=>tile.filter(pixel=>!pixel).length);
+      if(gaps.some(n=>n===0||n===SIZE*SIZE))throw Error(`${key}: empty or opaque canopy tile.`);
+      report.families[key].openFraction=gaps.reduce((a,b)=>a+b,0)/(SIZE*SIZE*COUNT);
+    }
     previews.push({path:join(sourceRoot,entry.preview),bytes:encodePng(doc)});
   }
   // Record provenance without making the exporter overwrite intentional native
@@ -83,7 +97,8 @@ export async function exportSunwashedArt(workshopRoot,sourceRoot="assets/terrain
   }
   report.paletteColors=palette.length;
   report.totalTiles=SUNWASHED_KEYS.length*COUNT;
-  report.opaquePixels=report.totalTiles*SIZE*SIZE;
+  report.transparentPixels=transparentPixels;
+  report.opaquePixels=report.totalTiles*SIZE*SIZE-transparentPixels;
   report.compatiblePairs=Object.values(report.families).reduce((n,f)=>n+f.compatiblePairs,0);
   report.edgePixels=Object.values(report.families).reduce((n,f)=>n+f.edgePixels,0);
   await mkdir("src/assets",{recursive:true});

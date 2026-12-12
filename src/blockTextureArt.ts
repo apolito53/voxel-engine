@@ -49,6 +49,8 @@ export function decodeBlockTextureArt(source: BlockTextureArtSource = terrainArt
   const height = BLOCK_TEXTURE_ATLAS_ROWS * source.tileSize;
   const data = new Uint8ClampedArray(width * height * 4);
   for (const [tileName, baseTileId] of Object.entries(BLOCK_TEXTURE_TILE)) {
+    const cutout = baseTileId === BLOCK_TEXTURE_TILE.honeyOak ||
+      baseTileId === BLOCK_TEXTURE_TILE.rainWillow || baseTileId === BLOCK_TEXTURE_TILE.lanternAsh;
     const tile = source.tiles[tileName];
     if (!Array.isArray(tile)) {
       throw new Error(`Block texture art is missing tile: ${tileName}`);
@@ -75,6 +77,8 @@ export function decodeBlockTextureArt(source: BlockTextureArtSource = terrainArt
           throw new Error(`Block texture art ${tileName}[${variant}] row ${y} has an invalid width.`);
         }
         for (let x = 0; x < source.tileSize; x += 1) {
+          // Only the authored canopy families reserve a space for a clear pixel.
+          if (cutout && row[x] === " ") continue;
           const paletteIndex = BLOCK_TEXTURE_ART_PALETTE_SYMBOLS.indexOf(row[x]);
           const color = palette[paletteIndex];
           if (!color) {

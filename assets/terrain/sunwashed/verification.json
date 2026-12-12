@@ -4,9 +4,9 @@
   "variants": 64,
   "atlas": {
     "columns": 32,
-    "rows": 28,
+    "rows": 34,
     "width": 1024,
-    "height": 896
+    "height": 1088
   },
   "representativeBlockColors": {
     "grass": "#949e60",
@@ -19,7 +19,10 @@
     "leaves": "#7d914c",
     "moss": "#8ca154",
     "bush": "#607540",
-    "lamp": "#dcbc7a"
+    "lamp": "#dcbc7a",
+    "honeyOak": "#95bb39",
+    "rainWillow": "#42b491",
+    "lanternAsh": "#f7772d"
   },
   "families": {
     "grassTop": {
@@ -119,6 +122,30 @@
       "compatiblePairs": 0,
       "edgePixels": 0,
       "sha256": "feed6ee14a4248755d2dd4fbacfb83d158fccb0ba3f0291f0b09007e03349a7c"
+    },
+    "honeyOak": {
+      "mode": "connected",
+      "uniqueTiles": 64,
+      "compatiblePairs": 2048,
+      "edgePixels": 65536,
+      "sha256": "d3800bf8a0da951afa04457820f0361d9eaa7e74ea1bfcb8b4e1e60f8e177245",
+      "openFraction": 0.376953125
+    },
+    "rainWillow": {
+      "mode": "connected",
+      "uniqueTiles": 64,
+      "compatiblePairs": 2048,
+      "edgePixels": 65536,
+      "sha256": "b10030b70ac450af049006b604e908d7197ba394901ef4ad820a349bb35b28b6",
+      "openFraction": 0.3798828125
+    },
+    "lanternAsh": {
+      "mode": "connected",
+      "uniqueTiles": 64,
+      "compatiblePairs": 2048,
+      "edgePixels": 65536,
+      "sha256": "8a1e85086aafb4214257e3412061417c21ca2d88cbbd9a1d6777026f88008bf2",
+      "openFraction": 0.3848724365234375
     }
   },
   "acceptedStudies": {
@@ -147,9 +174,10 @@
       "identical": true
     }
   },
-  "paletteColors": 50,
-  "totalTiles": 896,
-  "opaquePixels": 917504,
-  "compatiblePairs": 22528,
-  "edgePixels": 720896
+  "paletteColors": 80,
+  "totalTiles": 1088,
+  "transparentPixels": 74823,
+  "opaquePixels": 1039289,
+  "compatiblePairs": 28672,
+  "edgePixels": 917504
 }

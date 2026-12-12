@@ -1,19 +1,24 @@
 # Working Memory
 
-The 2026-12-12 v0.27.0 release adds opt-in [Nova drone visits](docs/nova-companion.md).
-Local development offers **This PC** through Vite and [the CLI](scripts/nova.mjs).
-**Invite Nova** uses Colony Link on hosted builds. Chat and reactions remain
-local by default. Invitations end on disconnect, drone shutdown or world exit.
-The agent must be active to see new questions. No background model is started.
+v0.28.0 adds [Lantern Reach](docs/controls.md#world-flow) and three
+[canopy trees](docs/terrain-art.md#canopy-trees). The home banner makes a new
+sunset save. Use the saved-world list to return. New Varied Terrain and
+Floating Islands worlds grow all three species. Existing worlds keep their
+generator and accept [manual planting](docs/controls.md#nova-terminal).
+The [editable originals](assets/terrain/canopy/README.md) live beside the
+Sunwashed art.
 
-Local validation passed 434 engine cases, seven selector tests, TypeScript,
-source hygiene, documentation links and the production build. Live loopback
-play verified player questions, drone images, movement and replies. A separate
-browser check covered clearance, arrival, retry and revocation. A local Colony
-relay accepted the Voxel host and verified handoff between clients. The
-deployed relay opened an invitation, but a complete hosted join still needs
-connector reauthentication and a fresh test. See [verification](docs/nova-companion.md#verification).
+Local checks passed 446 engine cases, seven selector tests, TypeScript,
+source hygiene, documentation links and the production build. The intermittent
+[partial-rubble case](TODO.md#development-follow-up-ci-rigid-debris-validation)
+passed in isolation and on the full retry. The Vite size warning remains.
 
-Earlier music, terrain and wildlife releases are in the [changelog](CHANGELOG.md).
-The intermittent fast-falling debris CI case, local 5174 diagnostic delivery,
-and sealed-room lighting follow-up remain tracked in [TODO](TODO.md).
+Isolated Chrome checks covered the banner, all three paths in both directions,
+planting, cuts, reload, lighting and Potato. The production bundle loaded the
+worker, new atlas and F3 counters. No native mouse or pointer lock was exercised.
+Initial shader hitches remain visible on a cold start. Local captures and the
+short film are in `logs/visual-runs/2026-12-11-lantern-reach/`.
+
+The earlier [hosted Nova drone visit](docs/nova-companion.md#verification)
+still needs connector reauthentication to verify a full join. Local diagnostic
+delivery and sealed-room lighting follow-ups remain in [TODO](TODO.md).

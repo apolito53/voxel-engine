@@ -22,7 +22,7 @@ import type {
   ChunkPartialBlockMasks
 } from "./chunkProtocol";
 import { createTerrainContext, generateChunkBlocks } from "./terrain";
-import type { TerrainContext, TerrainProfile } from "./terrain";
+import type { TerrainContext, TerrainProfile, TreeGeneration } from "./terrain";
 import {
   getBlockLightAt,
   getSmoothedFaceBlockLightCorners,
@@ -53,7 +53,7 @@ export function buildChunkGenerateJob(payload: ChunkGenerateJobPayload): ChunkGe
   const blocks = generateChunkBlocks(
     payload.cx,
     payload.cz,
-    getTerrainContext(payload.seed, payload.terrainProfile)
+    getTerrainContext(payload.seed, payload.terrainProfile, payload.treeGeneration)
   );
 
   return {
@@ -107,13 +107,12 @@ export function getChunkJobResultTransfers(result: ChunkJobResult): Transferable
   ];
 }
 
-function getTerrainContext(seed = "", terrainProfile?: TerrainProfile): TerrainContext {
-  const key = `${String(seed || "")}|${terrainProfile ?? "auto"}`;
+function getTerrainContext(seed = "", terrainProfile?: TerrainProfile, treeGeneration: TreeGeneration = "legacy"): TerrainContext {
+  const key = `${String(seed || "")}|${terrainProfile ?? "auto"}|${treeGeneration}`;
   let context = terrainContexts.get(key);
   if (!context) {
-    // Cache by seed/profile so legacy saves and newer varied worlds can coexist
-    // without worker-generated chunks drifting between terrain provenance lanes.
-    context = createTerrainContext(seed, terrainProfile);
+    // A seed and profile can belong to two saves with different tree shapes.
+    context = createTerrainContext(seed, terrainProfile, treeGeneration);
     terrainContexts.set(key, context);
   }
   return context;

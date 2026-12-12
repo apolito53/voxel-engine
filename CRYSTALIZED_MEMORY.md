@@ -62,6 +62,11 @@ owners and risk pointers in [CODEBASE_INDEX.md](CODEBASE_INDEX.md).
   faces. Shared-corner selection stays in the shader over world UVs to retain
   greedy meshing; cap and object motifs have explicit edge exceptions. See
   [the art contract](docs/terrain-art.md) for atlas orientation and exports.
+- Keep tree generation tied to the [world save](docs/architecture.md#items-inventory-and-persistence).
+  Edited chunks contain whole snapshots. Regenerating their neighbors with
+  another tree shape can slice a crown at a chunk boundary. Use the saved
+  generator in every worker and fallback. Derive the [moving foliage](docs/terrain-art.md#canopy-trees)
+  from the live blocks so removing or carving an anchor removes its details.
 - `BLOCKS.color` is linear RGB for Three.js consumers. The 2D minimap converts
   it to display sRGB before applying height shade; writing linear channels
   directly as image bytes makes the selected palette too dark.

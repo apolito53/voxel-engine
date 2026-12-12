@@ -56,8 +56,8 @@ export function createWorldBlockMaterial(options: WorldBlockMaterialOptions = {}
     shadowSide: THREE.FrontSide,
     side: options.side ?? THREE.FrontSide
   });
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: LEAF_ALPHA_TEST });
-  const distance = new THREE.MeshDistanceMaterial({ alphaTest: LEAF_ALPHA_TEST });
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlasTexture, alphaTest: LEAF_ALPHA_TEST });
+  const distance = new THREE.MeshDistanceMaterial({ map: atlasTexture, alphaTest: LEAF_ALPHA_TEST });
   depth.onBeforeCompile = (shader) => {
     applyWorldBlockCutoutShaderPatches(shader);
     // PCFSoft compares neighboring texels to the receiver's depth. Cover the
@@ -71,9 +71,9 @@ export function createWorldBlockMaterial(options: WorldBlockMaterialOptions = {}
       ].join("\n"))
       .replace("packDepthToRGBA( fragCoordZ )", "packDepthToRGBA( fragCoordZ + voxelSunDepthBias )");
   };
-  depth.customProgramCacheKey = () => "voxel-terrain-sun-depth-v3-organic";
+  depth.customProgramCacheKey = () => "voxel-terrain-sun-depth-v4-canopy";
   distance.onBeforeCompile = applyWorldBlockCutoutShaderPatches;
-  distance.customProgramCacheKey = () => "voxel-leaf-cutout-shadow-v2-organic";
+  distance.customProgramCacheKey = () => "voxel-leaf-cutout-shadow-v3-canopy";
   worldBlockShadowMaterials.set(material, { depth, distance });
   const fogCameraPosition = new THREE.Vector3();
   const dayNightTint = new THREE.Color(1, 1, 1);
@@ -89,7 +89,7 @@ export function createWorldBlockMaterial(options: WorldBlockMaterialOptions = {}
     material.userData.shader = shader;
   };
 
-  material.customProgramCacheKey = () => "voxel-block-texture-atlas-v14-organic-leaf-cutout";
+  material.customProgramCacheKey = () => "voxel-block-texture-atlas-v15-canopy";
   return material;
 }
 
@@ -104,6 +104,15 @@ export function configureWorldBlockMesh(mesh: THREE.Mesh): void {
 // Keep alpha discard identical in ordinary rendering, real-scene sun-glare
 // depth queries, and the materials substituted by Three's shadow renderer.
 export function applyWorldBlockCutoutShaderPatches(shader: ShaderWithUniforms): void {
+  shader.uniforms.blockTextureAtlasGrid = {
+    value: new THREE.Vector2(BLOCK_TEXTURE_ATLAS_COLUMNS, BLOCK_TEXTURE_ATLAS_ROWS)
+  };
+  shader.uniforms.blockTextureAtlasInset = {
+    value: new THREE.Vector2(ATLAS_INSET_UV / BLOCK_TEXTURE_ATLAS_COLUMNS, ATLAS_INSET_UV / BLOCK_TEXTURE_ATLAS_ROWS)
+  };
+  shader.uniforms.blockTextureVariantsPerBaseTile = {
+    value: BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE
+  };
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", [
       "#include <common>",
@@ -138,9 +147,55 @@ export function applyWorldBlockCutoutShaderPatches(shader: ShaderWithUniforms): 
       "varying float vBlockTextureTile;",
       "varying vec3 vVoxelWorldPosition;",
       "varying vec3 vVoxelCutoutNormal;",
+      "uniform vec2 blockTextureAtlasGrid;",
+      "uniform vec2 blockTextureAtlasInset;",
+      "uniform float blockTextureVariantsPerBaseTile;",
       BLOCK_TEXTURE_SELECTION_GLSL,
       LEAF_CUTOUT_GLSL
     ].join("\n"))
+    .replace(
+      "#include <map_fragment>",
+      [
+        "float blockTextureBaseTile = floor(vBlockTextureTile + 0.5);",
+        `bool voxelIsCanopy = blockTextureBaseTile >= ${BLOCK_TEXTURE_TILE.honeyOak.toFixed(1)} && blockTextureBaseTile <= ${BLOCK_TEXTURE_TILE.lanternAsh.toFixed(1)};`,
+        // Lamp faces need a stable self-lit texture color. `diffuseColor`
+        // already carries baked vertex lighting, so keep the raw atlas sample
+        // around and use it for lamp emission below.
+        "vec3 voxelTextureDiffuseColor = diffuseColor.rgb;",
+        "#ifdef USE_MAP",
+        // Depth and distance need atlas alpha exclusively on canopy faces.
+        // Keep the integer variant hash off the opaque shadow path.
+        "#ifndef STANDARD",
+        "if (voxelIsCanopy) {",
+        "#endif",
+        "  vec2 blockTextureCell = floor(vMapUv);",
+        // The same signed plane offset on both faces keeps a given surface
+        // stable while preventing tunnels through successive layers of leaves.
+        "  if (voxelIsCanopy) {",
+        "    vec3 axis = abs(vVoxelCutoutNormal);",
+        "    float plane = axis.y >= max(axis.x, axis.z) ? vVoxelWorldPosition.y + 73.0 :",
+        "      axis.x >= axis.z ? vVoxelWorldPosition.x + 131.0 : vVoxelWorldPosition.z;",
+        "    blockTextureCell += floor(plane + 0.5) * vec2(19.0, -7.0);",
+        "  }",
+        "  float blockTextureVariant = voxelConnectedTextureVariant(blockTextureCell, blockTextureBaseTile);",
+        "  float blockTextureTileIndex = blockTextureBaseTile * blockTextureVariantsPerBaseTile + blockTextureVariant;",
+        "  float blockTextureColumn = mod(blockTextureTileIndex, blockTextureAtlasGrid.x);",
+        "  float blockTextureRow = floor(blockTextureTileIndex / blockTextureAtlasGrid.x);",
+        // CanvasTexture uploads with flipY=true: canvas row zero (image top) is
+        // at GPU v=1. Select rows from the top while local v still grows upward.
+        "  float blockTextureGpuRow = blockTextureAtlasGrid.y - 1.0 - blockTextureRow;",
+        "  vec2 blockTextureOrigin = vec2(blockTextureColumn, blockTextureGpuRow) / blockTextureAtlasGrid;",
+        "  vec2 blockTextureScale = (vec2(1.0) / blockTextureAtlasGrid) - blockTextureAtlasInset * 2.0;",
+        "  vec2 blockTextureUv = blockTextureOrigin + blockTextureAtlasInset + fract(vMapUv) * blockTextureScale;",
+        "  vec4 sampledDiffuseColor = texture2D(map, blockTextureUv);",
+        "  voxelTextureDiffuseColor = sampledDiffuseColor.rgb;",
+        "  diffuseColor *= sampledDiffuseColor;",
+        "#ifndef STANDARD",
+        "}",
+        "#endif",
+        "#endif"
+      ].join("\n")
+    )
     .replace("#include <alphatest_fragment>", [
       `if (abs(floor(vBlockTextureTile + 0.5) - ${BLOCK_TEXTURE_TILE.leaves.toFixed(1)}) < 0.5) {`,
       "  diffuseColor.a *= voxelLeafCutoutAlpha(vVoxelWorldPosition, vVoxelCutoutNormal);",
@@ -157,15 +212,6 @@ export function applyWorldBlockShaderPatches(
   blockLightLevelRange = new THREE.Vector2(BLOCK_LIGHT_MIN_LEVEL, BLOCK_LIGHT_MAX_LEVEL)
 ): void {
   applyWorldBlockCutoutShaderPatches(shader);
-  shader.uniforms.blockTextureAtlasGrid = {
-    value: new THREE.Vector2(BLOCK_TEXTURE_ATLAS_COLUMNS, BLOCK_TEXTURE_ATLAS_ROWS)
-  };
-  shader.uniforms.blockTextureAtlasInset = {
-    value: new THREE.Vector2(ATLAS_INSET_UV / BLOCK_TEXTURE_ATLAS_COLUMNS, ATLAS_INSET_UV / BLOCK_TEXTURE_ATLAS_ROWS)
-  };
-  shader.uniforms.blockTextureVariantsPerBaseTile = {
-    value: BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE
-  };
   shader.uniforms[WORLD_FOG_CAMERA_UNIFORM] = {
     value: fogCameraPosition
   };
@@ -201,41 +247,12 @@ export function applyWorldBlockShaderPatches(
       "#include <common>",
       [
         "#include <common>",
-        "uniform vec2 blockTextureAtlasGrid;",
-        "uniform vec2 blockTextureAtlasInset;",
-        "uniform float blockTextureVariantsPerBaseTile;",
         `uniform vec3 ${WORLD_FOG_CAMERA_UNIFORM};`,
         `uniform vec3 ${WORLD_DAY_NIGHT_TINT_UNIFORM};`,
         `uniform float ${WORLD_DAY_NIGHT_EXPOSURE_UNIFORM};`,
         `uniform vec2 ${WORLD_BLOCK_LIGHT_RANGE_UNIFORM};`,
         `const float voxelLampBaseTile = ${BLOCK_TEXTURE_TILE.lamp.toFixed(1)};`,
         "varying float vBlockLight;"
-      ].join("\n")
-    )
-    .replace(
-      "#include <map_fragment>",
-      [
-        "float blockTextureBaseTile = floor(vBlockTextureTile + 0.5);",
-        // Lamp faces need a stable self-lit texture color. `diffuseColor`
-        // already carries baked vertex lighting, so keep the raw atlas sample
-        // around and use it for lamp emission below.
-        "vec3 voxelTextureDiffuseColor = diffuseColor.rgb;",
-        "#ifdef USE_MAP",
-        "  vec2 blockTextureCell = floor(vMapUv);",
-        "  float blockTextureVariant = voxelConnectedTextureVariant(blockTextureCell, blockTextureBaseTile);",
-        "  float blockTextureTileIndex = blockTextureBaseTile * blockTextureVariantsPerBaseTile + blockTextureVariant;",
-        "  float blockTextureColumn = mod(blockTextureTileIndex, blockTextureAtlasGrid.x);",
-        "  float blockTextureRow = floor(blockTextureTileIndex / blockTextureAtlasGrid.x);",
-        // CanvasTexture uploads with flipY=true: canvas row zero (image top) is
-        // at GPU v=1. Select rows from the top while local v still grows upward.
-        "  float blockTextureGpuRow = blockTextureAtlasGrid.y - 1.0 - blockTextureRow;",
-        "  vec2 blockTextureOrigin = vec2(blockTextureColumn, blockTextureGpuRow) / blockTextureAtlasGrid;",
-        "  vec2 blockTextureScale = (vec2(1.0) / blockTextureAtlasGrid) - blockTextureAtlasInset * 2.0;",
-        "  vec2 blockTextureUv = blockTextureOrigin + blockTextureAtlasInset + fract(vMapUv) * blockTextureScale;",
-        "  vec4 sampledDiffuseColor = texture2D(map, blockTextureUv);",
-        "  voxelTextureDiffuseColor = sampledDiffuseColor.rgb;",
-        "  diffuseColor *= sampledDiffuseColor;",
-        "#endif"
       ].join("\n")
     )
     .replace(
@@ -281,6 +298,23 @@ export function applyWorldBlockShaderPatches(
         "#endif",
         "reflectedLight.directSpecular *= diffuseColor.rgb;",
         "reflectedLight.indirectSpecular *= diffuseColor.rgb;",
+        // Thin sprays scatter skylight onto the back of each leaf. Use the
+        // live hemisphere so the fill follows dusk, with no glow indoors.
+        "#if NUM_HEMI_LIGHTS > 0",
+        "if (voxelIsCanopy && voxelSealedLightMask < 0.5) {",
+        "  vec3 leafSky = hemisphereLights[0].skyColor;",
+        "  float wrap = 0.36 + 0.13 * vVoxelCutoutNormal.y;",
+        "  reflectedLight.indirectDiffuse += voxelTextureDiffuseColor * sqrt(leafSky) * wrap;",
+        // Three accumulates our single directional light last. Reuse its
+        // shadowed color for transmitted sunlight on the back of a spray.
+        "  #if NUM_DIR_LIGHTS == 1",
+        "    float transmission = max(0.0, dot(-normal, directLight.direction));",
+        "    float towardSun = max(0.0, dot(-geometryViewDir, directLight.direction));",
+        "    reflectedLight.directDiffuse += voxelTextureDiffuseColor * directLight.color *",
+        "      (0.1 + 0.28 * towardSun) * transmission * vec3(1.28, 1.07, 0.67);",
+        "  #endif",
+        "}",
+        "#endif",
         "float voxelLampTileMask = 1.0 - step(0.5, abs(blockTextureBaseTile - voxelLampBaseTile));",
         "float voxelOutdoorCycleMask = (1.0 - voxelSealedLightMask) * (1.0 - voxelLampTileMask);",
         `vec3 voxelOutdoorCycleScale = ${WORLD_DAY_NIGHT_TINT_UNIFORM} * ${WORLD_DAY_NIGHT_EXPOSURE_UNIFORM};`,

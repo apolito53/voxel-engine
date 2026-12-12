@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
 import { menuNavigationTests } from "./menuNavigation";
+import { canopyTests } from "./canopy";
 import { checkWorldMusic } from "./worldMusic";
 import { novaLinkTests } from "./novaLink";
 import { runSelectedTests } from "../scripts/test_selection.mjs";
@@ -4159,15 +4160,25 @@ test("block color minimap writes display-space Sunwashed colors with height shad
   }
 });
 
-test("block texture art covers every material with opaque authored pixel variants", () => {
+test("block texture art preserves opaque terrain and binary cutouts on the three spray families", () => {
   const atlas = decodeBlockTextureArt();
   assertEqual(terrainArt.tileSize, 32, "authored tiles should retain their 32px pixel scale");
   assertEqual(Object.keys(terrainArt.tiles).length, BLOCK_TEXTURE_BASE_TILE_COUNT, "every base material needs authored art");
   assertEqual(atlas.width, BLOCK_TEXTURE_ATLAS_COLUMNS * BLOCK_TEXTURE_TILE_SIZE_PX, "atlas width should match shader columns");
   assertEqual(atlas.height, BLOCK_TEXTURE_ATLAS_ROWS * BLOCK_TEXTURE_TILE_SIZE_PX, "atlas height should match shader rows");
   assertEqual(atlas.data.length, atlas.width * atlas.height * 4, "atlas should contain complete RGBA pixels");
-  for (let offset = 3; offset < atlas.data.length; offset += 4) {
+  const familyBytes = BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE * BLOCK_TEXTURE_TILE_SIZE_PX ** 2 * 4;
+  for (let offset = 3; offset < BLOCK_TEXTURE_TILE.honeyOak * familyBytes; offset += 4) {
     assertEqual(atlas.data[offset], 255, "opaque terrain art must not introduce holes in the material");
+  }
+  for (const id of [BLOCK_TEXTURE_TILE.honeyOak, BLOCK_TEXTURE_TILE.rainWillow, BLOCK_TEXTURE_TILE.lanternAsh]) {
+    let open = 0;
+    for (let offset = id * familyBytes + 3; offset < (id + 1) * familyBytes; offset += 4) {
+      const alpha = atlas.data[offset];
+      assert(alpha === 0 || alpha === 255, "a spray must use cutout alpha, never translucent blending");
+      if (alpha === 0) open++;
+    }
+    assert(Math.abs(open / (familyBytes / 4) - 0.38) < 0.02, "open sky should stay close to the Workshop study");
   }
   for (const tileName of Object.keys(BLOCK_TEXTURE_TILE) as (keyof typeof BLOCK_TEXTURE_TILE)[]) {
     const variants = terrainArt.tiles[tileName];
@@ -4317,7 +4328,7 @@ test("block texture art retains the four accepted Sunwashed study sheets exactly
 });
 
 test("block texture preview addresses both axes of the shared atlas", () => {
-  assertEqual(BLOCK_TEXTURE_ATLAS_CSS_SIZE, "3200% 2800%", "menu previews should keep 32px material pixels at the shared atlas grid scale");
+  assertEqual(BLOCK_TEXTURE_ATLAS_CSS_SIZE, "3200% 3400%", "menu previews should keep 32px material pixels at the shared atlas grid scale");
   for (let tile = 0; tile < BLOCK_TEXTURE_BASE_TILE_COUNT * BLOCK_TEXTURE_VARIANTS_PER_BASE_TILE; tile += 1) {
     const [xPercent, yPercent] = getBlockTextureAtlasCssPosition(tile).split(" ").map(Number.parseFloat);
     const x = (BLOCK_TEXTURE_ATLAS_COLUMNS - 1) * 32 * xPercent / 100;
@@ -4433,6 +4444,10 @@ test("block texture leaf discard is identical in color, sun depth and shadow sha
     else applyWorldBlockCutoutShaderPatches(shader);
     assertEqual(shader.vertexShader.split("attribute float blockTextureTile;").length - 1, 1, `${kind} should receive one leaf-family attribute declaration`);
     assert(shader.fragmentShader.includes(LEAF_CUTOUT_GLSL), `${kind} must use the exact shared leaf mask`);
+    assert(shader.fragmentShader.includes("voxelConnectedTextureVariant(blockTextureCell, blockTextureBaseTile)") &&
+      shader.fragmentShader.includes("diffuseColor *= sampledDiffuseColor;") &&
+      shader.fragmentShader.includes("blockTextureCell += floor(plane + 0.5)"),
+      `${kind} must sample the authored cutouts with the same per-plane offset`);
     assert(shader.fragmentShader.includes(`abs(floor(vBlockTextureTile + 0.5) - ${BLOCK_TEXTURE_TILE.leaves.toFixed(1)}) < 0.5`), "cutouts must affect only leaves, preserving opaque bush and terrain pixels");
     const maskIndex = shader.fragmentShader.indexOf("diffuseColor.a *= voxelLeafCutoutAlpha(vVoxelWorldPosition, vVoxelCutoutNormal);");
     assert(maskIndex >= 0 && maskIndex < shader.fragmentShader.indexOf("#include <alphatest_fragment>"), `${kind} must apply holes before the native alpha-test/depth write`);
@@ -4744,7 +4759,7 @@ test("world block shader damps specular through baked diffuse shade", () => {
     "multi-row atlas sampling must start at the canvas image top and preserve the local image orientation"
   );
   const atlasGrid = shader.uniforms.blockTextureAtlasGrid.value as THREE.Vector2;
-  assertDeepEqual(atlasGrid.toArray(), [32, 28], "the patched shader must address the complete atlas");
+  assertDeepEqual(atlasGrid.toArray(), [32, 34], "the patched shader must address the complete atlas");
   assertEqual(shader.uniforms.blockTextureVariantsPerBaseTile.value, 64, "shader family stride must include all corners and interior alternatives");
   assert(
     shader.fragmentShader.includes("voxelSealedLightMask"),
@@ -6504,6 +6519,7 @@ test("performance hitch diagnosis calls out RAF gaps and browser frame clues", (
   const testPointLightCapacity = QUALITY_PRESETS.normal.localLightPointProxyCapacity;
   const pressuredLocalLights = {
     sourceCount: testPointLightCapacity + 6,
+    podPointLights: 0,
     activePointLights: testPointLightCapacity,
     pointLightCapacity: testPointLightCapacity,
     allocatedPointLights: testPointLightCapacity,
@@ -17470,6 +17486,7 @@ function createSunGlareTestHarness() {
 }
 
 tests.push(...menuNavigationTests);
+tests.push(...canopyTests);
 
 await runSelectedTests(tests, process.argv.slice(2));
 
@@ -17574,6 +17591,7 @@ function createTestHitchStats(
     },
     localLights: {
       sourceCount: 0,
+      podPointLights: 0,
       activePointLights: 0,
       pointLightCapacity: QUALITY_PRESETS.normal.localLightPointProxyCapacity,
       allocatedPointLights: QUALITY_PRESETS.normal.localLightPointProxyCapacity,
