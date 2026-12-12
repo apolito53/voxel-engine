@@ -1,23 +1,25 @@
 # Working Memory
 
-v0.29.1 addresses [Firefox terrain-impact stalls](docs/performance-hitch-logging.md#terrain-impact-hitches).
-The renderer prepares shaders in batches at home, reuses effect materials,
-keeps the point-light loop compact and animates dust in one GPU batch.
-Rapier, terrain damage and saved worlds retain their prior behavior.
-[Lantern Reach](docs/terrain-art.md#art-direction) remains the art direction.
+v0.30.0 adds [touch play](docs/controls.md#touch-controls). Two sticks,
+swipe look, held actions and a scrollable hotbar share the existing player,
+tool and inventory paths. Look sensitivity lives under Tools & HUD.
+No world migration. [Lantern Reach](docs/terrain-art.md#art-direction)
+remains the art direction.
 
-Two matched Firefox Super Ultra wall runs each recorded zero measured
-45 ms frames during 65 impacts, down from 56 and 53 on v0.29.0. Each
-retained one long browser interval. Immediate entry can still stall on
-first view or first glare. Local data and screenshots are under
-`logs/visual-runs/2026-12-12-impact/`. Recheck both the engine timer and
-browser intervals on a new player pass before further tuning.
+119 focused and 461 full engine cases passed, plus seven selector tests.
+The production build has the existing chunk-size warning. Isolated Chrome
+touch checks covered 42 viewport layouts, simultaneous fingers, terrain
+edits, item repeats, chat, NPCs, settings and a frozen tab returning to play.
+Desktop keyboard and hybrid switching passed. Physical phone feel, mobile
+Safari and native pointer lock remain unverified. See the
+[touch play checks](docs/testing.md#touch-play). Local captures and scripts
+are under `logs/visual-runs/2026-12-12-touch/`.
 
-393 focused checks passed. The first full gate hit the known
-[fast-fall Rapier failure](TODO.md#development-follow-up-ci-rigid-debris-validation).
-The isolated case and unchanged 455-test retry passed. Production build
-passed with the existing size warning. Chrome ran the built game's seam
-and debris scenarios. No native mouse or pointer-lock check.
+For [Firefox terrain impacts](docs/performance-hitch-logging.md#terrain-impact-hitches),
+v0.29.1 cleared measured 45 ms frames in two matched 65-impact runs.
+Each retained a long browser interval. Immediate entry can still stall at
+first view or first glare. Recheck both timers on a fresh player pass
+before further tuning. Evidence is under `logs/visual-runs/2026-12-12-impact/`.
 
 The earlier [hosted Nova drone visit](docs/nova-companion.md#verification)
 still needs connector reauthentication to verify a full join. Local diagnostic

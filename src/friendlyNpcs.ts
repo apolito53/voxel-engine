@@ -19,12 +19,12 @@ export const FRIENDLY_NPC_ROSTER = [
   {
     id: "mira", name: "Mira", coat: 0x398b91, accent: 0xffc75d, skin: 0xc8906c, hair: 0x302a2c,
     greeting: "Oh, hello! A little company makes a big world feel smaller.",
-    hints: ["Try F to fly. The view up there is worth the trip.", "I like the quiet patches between all the spectacular craters."]
+    hints: ["Try flying above the trees. The view up there is worth the trip.", "I like the quiet patches between all the spectacular craters."]
   },
   {
     id: "bram", name: "Bram", coat: 0xc3863f, accent: 0x4c635e, skin: 0x8d6049, hair: 0x372922,
     greeting: "Hey, neighbor. Just taking the scenic route.",
-    hints: ["I opens your Inventory. Plenty of building material in there.", "One good place to sit. That's usually where a settlement starts."]
+    hints: ["Have you checked your inventory? Plenty of building material in there.", "One good place to sit. That's usually where a settlement starts."]
   },
   {
     id: "fern", name: "Fern", coat: 0xb65d64, accent: 0xb9d69b, skin: 0xe1b28c, hair: 0x70442d,

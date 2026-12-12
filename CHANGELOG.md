@@ -9,6 +9,17 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.30.0 - 2026-12-12
+
+### Added
+
+- Added [touch play](docs/controls.md#touch-controls) with independent pointer
+  capture, analog movement, continuous look, free swipes and a queued jump
+  tap. Touch and desktop input share player movement and item dispatch.
+- Added a responsive hotbar, contextual tool buttons, tap-to-talk, mobile
+  menus and a browser-local look sensitivity setting. Touch play skips mouse
+  capture and clears held inputs on interruption.
+
 ## 0.29.1 - 2026-12-12
 
 ### Fixed

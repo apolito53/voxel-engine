@@ -34,10 +34,17 @@
 }
 
 .friendly-npc-prompt {
+  display: block;
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
   color: #c2ded2;
   font-size: 12px;
   font-weight: 650;
 }
+
+body:not(.touch-mode) .friendly-npc-prompt::before { content: "[E] "; }
 
 #friendly-npc-dialogue p + .friendly-npc-prompt:not([hidden]) {
   margin-top: 8px;

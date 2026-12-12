@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CollisionBounds, CollisionWorld } from "./collision";
 import { clamp } from "./math";
+import type { TouchInput } from "./touchInput";
 import {
   AIR_ACCELERATION,
   AIR_DRAG,
@@ -103,6 +104,7 @@ export class PlayerController {
   readonly world: CollisionWorld;
   readonly velocity: THREE.Vector3;
   readonly keys: Set<string>;
+  touchInput: TouchInput | null = null;
   pitch: number;
   yaw: number;
   onGround: boolean;
@@ -153,11 +155,12 @@ export class PlayerController {
       this.pendingLock = false;
       this.clearLockTimeout();
       if (this.locked) {
+        if (this.touchInput) document.exitPointerLock?.();
         this.updateCursor();
         return;
       }
 
-      if (wasLocked && this.active) {
+      if (wasLocked && this.active && !this.touchInput) {
         this.pause(false);
         return;
       }
@@ -202,7 +205,7 @@ export class PlayerController {
   }
 
   requestLock(): void {
-    if (!this.active || this.locked || this.pendingLock) return;
+    if (this.touchInput || !this.active || this.locked || this.pendingLock) return;
 
     if (!this.domElement.requestPointerLock) {
       return;
@@ -240,14 +243,18 @@ export class PlayerController {
   }
 
   handleMouse(event: MouseEvent): void {
-    if (this.active) {
+    if (this.active && !this.touchInput) {
       this.applyMouseDelta(event.movementX, event.movementY);
     }
   }
 
   applyMouseDelta(x: number, y: number): void {
-    this.yaw -= x * LOOK_SENSITIVITY;
-    this.pitch -= y * LOOK_SENSITIVITY;
+    this.applyLookDelta(x * LOOK_SENSITIVITY, y * LOOK_SENSITIVITY);
+  }
+
+  applyLookDelta(horizontalRadians: number, verticalRadians: number): void {
+    this.yaw -= horizontalRadians;
+    this.pitch -= verticalRadians;
     this.pitch = clamp(this.pitch, -Math.PI / 2 + 0.02, Math.PI / 2 - 0.02);
   }
 
@@ -281,6 +288,7 @@ export class PlayerController {
     this.pendingLock = false;
     this.clearLockTimeout();
     this.keys.clear();
+    this.touchInput?.reset();
     if (document.pointerLockElement === this.domElement) {
       document.exitPointerLock?.();
     }
@@ -293,6 +301,7 @@ export class PlayerController {
     this.pendingLock = false;
     this.clearLockTimeout();
     this.keys.clear();
+    this.touchInput?.reset();
     this.onPauseChange(true);
     if (exitPointerLock && document.pointerLockElement === this.domElement) {
       document.exitPointerLock?.();
@@ -315,6 +324,7 @@ export class PlayerController {
     // into the terrain. Teleporting is also a clean movement-state reset.
     this.velocity.set(0, 0, 0);
     this.keys.clear();
+    this.touchInput?.reset();
     this.cancelTraversalAnimation();
     this.onGround = false;
     this.flying = false;
@@ -336,11 +346,21 @@ export class PlayerController {
     document.body.classList.toggle("playing", this.active);
   }
 
+  private movementWish(): THREE.Vector3 {
+    const move = this.touchInput?.move;
+    const along = Number(this.keys.has("KeyW")) - Number(this.keys.has("KeyS")) - (move?.y ?? 0);
+    const across = Number(this.keys.has("KeyD")) - Number(this.keys.has("KeyA")) + (move?.x ?? 0);
+    const sin = Math.sin(this.yaw);
+    const cos = Math.cos(this.yaw);
+    return new THREE.Vector3(across * cos - along * sin, 0, -along * cos - across * sin);
+  }
+
   update(delta: number): void {
     if (!this.active) return;
 
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const touch = this.touchInput;
+    if (touch) this.applyLookDelta(touch.turnX * delta, touch.turnY * delta);
+    const jump = touch?.readJump() || this.keys.has(JUMP_KEY);
 
     if (this.traversalAnimation) {
       this.updateTraversalAnimation(delta);
@@ -349,27 +369,22 @@ export class PlayerController {
     }
 
     if (this.flying) {
-      this.updateFlight(delta, forward, right);
+      this.updateFlight(delta, jump);
       this.updateCrouchViewOffset(delta);
       this.camera.rotation.set(this.pitch, this.yaw, 0, "YXZ");
       return;
     }
 
     const wasGrounded = this.onGround;
-    const wish = new THREE.Vector3();
-
-    if (this.keys.has("KeyW")) wish.add(forward);
-    if (this.keys.has("KeyS")) wish.sub(forward);
-    if (this.keys.has("KeyD")) wish.add(right);
-    if (this.keys.has("KeyA")) wish.sub(right);
-    const hasWish = wish.lengthSq() > 0;
-    if (hasWish) wish.normalize();
+    const wish = this.movementWish();
+    const strength = Math.min(wish.length(), 1);
+    if (strength > 0) wish.normalize();
 
     if (wasGrounded) this.slideMomentumAirborne = false;
 
     const wantsCrouch = this.isCrouchOrDescendHeld();
     const justStartedCrouching = wantsCrouch && !this.crouching;
-    const holdingForward = this.keys.has("KeyW");
+    const holdingForward = this.keys.has("KeyW") || (touch?.move.y ?? 0) < 0;
 
     // Slide owns crouch while it is active. That lets the player release C
     // during the committed slide without popping back to standing early.
@@ -390,10 +405,10 @@ export class PlayerController {
       this.applyHorizontalFriction(AIR_DRAG, delta);
     }
 
-    if (hasWish && !this.sliding && !this.slideMomentumAirborne) {
+    if (strength > 0 && !this.sliding && !this.slideMomentumAirborne) {
       this.applyHorizontalAcceleration(
         wish,
-        movementSpeed,
+        movementSpeed * strength,
         wasGrounded ? GROUND_ACCELERATION : AIR_ACCELERATION,
         delta
       );
@@ -407,7 +422,7 @@ export class PlayerController {
     this.velocity.y -= GRAVITY * delta;
 
     this.onGround = false;
-    if (wasGrounded && this.keys.has(JUMP_KEY)) {
+    if (wasGrounded && jump) {
       const jumpingFromSlide = this.sliding;
       this.velocity.y = getJumpSpeed(jumpingFromSlide);
       this.onGround = false;
@@ -426,24 +441,19 @@ export class PlayerController {
     this.camera.rotation.set(this.pitch, this.yaw, 0, "YXZ");
   }
 
-  updateFlight(delta: number, forward: THREE.Vector3, right: THREE.Vector3): void {
-    const wish = new THREE.Vector3();
-
-    if (this.keys.has("KeyW")) wish.add(forward);
-    if (this.keys.has("KeyS")) wish.sub(forward);
-    if (this.keys.has("KeyD")) wish.add(right);
-    if (this.keys.has("KeyA")) wish.sub(right);
-    if (this.keys.has(JUMP_KEY)) wish.y += 1;
+  private updateFlight(delta: number, jump: boolean): void {
+    const wish = this.movementWish();
+    if (jump) wish.y += 1;
     if (this.isCrouchOrDescendHeld()) wish.y -= 1;
 
-    const hasWish = wish.lengthSq() > 0;
-    if (hasWish) wish.normalize();
+    const strength = Math.min(wish.length(), 1);
+    if (strength > 0) wish.normalize();
 
     this.applyDirectionalFriction(FLIGHT_DRAG, delta);
-    if (hasWish) {
+    if (strength > 0) {
       this.applyDirectionalAcceleration(
         wish,
-        getFlightMovementSpeed(this.isSprintHeld()),
+        getFlightMovementSpeed(this.isSprintHeld()) * strength,
         getFlightMovementAcceleration(this.isSprintHeld()),
         delta
       );
@@ -640,7 +650,7 @@ export class PlayerController {
   }
 
   isSprintHeld(): boolean {
-    return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+    return this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || !!this.touchInput?.sprint;
   }
 
   isGroundSprintActive(grounded: boolean): boolean {
@@ -648,11 +658,13 @@ export class PlayerController {
   }
 
   isCrouchOrDescendHeld(): boolean {
-    return this.keys.has(CROUCH_OR_DESCEND_KEY);
+    return this.keys.has(CROUCH_OR_DESCEND_KEY) || !!this.touchInput?.crouch;
   }
 
   hasHorizontalMovementInput(): boolean {
+    const move = this.touchInput?.move;
     return (
+      (move && (move.x !== 0 || move.y !== 0)) ||
       this.keys.has("KeyW") ||
       this.keys.has("KeyA") ||
       this.keys.has("KeyS") ||
@@ -661,7 +673,7 @@ export class PlayerController {
   }
 
   hasFlightMovementInput(): boolean {
-    return this.hasHorizontalMovementInput() || this.keys.has(JUMP_KEY) || this.isCrouchOrDescendHeld();
+    return this.hasHorizontalMovementInput() || !!this.touchInput?.jump || this.keys.has(JUMP_KEY) || this.isCrouchOrDescendHeld();
   }
 
   moveAxis(axis: MovementAxis, amount: number, groundedForTraversal = this.onGround): void {
@@ -1016,7 +1028,7 @@ export class PlayerController {
   }
 
   private canStartClamber(): boolean {
-    return this.keys.has(JUMP_KEY);
+    return !!this.touchInput?.jump || this.keys.has(JUMP_KEY);
   }
 
   private canStartAirClamber(): boolean {

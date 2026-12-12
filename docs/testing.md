@@ -25,7 +25,7 @@ Run those checks separately when the change calls for them.
 | Terrain and world | `npm.cmd run test:world` | Seeded profiles/trees, chunks, meshing/materials, streaming, raycasts, storage/migrations. Add lighting for light producers, partial terrain for damaged geometry, workers for shared scheduling, and inventory for save contracts. |
 | Lighting and atmosphere | `npm.cmd run test:lighting` | Lamp field/proxy lifecycle, light workers, sky/clouds/day-night, shadows/guides, sun glare. Add world for full-chunk mesh attributes, partial terrain for cavity/geometry consumers, and debris for fragment consumers. |
 | Partial terrain and damage | `npm.cmd run test:partial-terrain` | Terraformer brushes, lattice damage, partial mesh regions/cavity lighting, collision boxes, crater marks. Add player for traversal, cores for swept hits/previews, debris for support invalidation, and world for saves. |
-| Player | `npm.cmd run test:player` | Movement modes, steps/vaults/clambers, footprint support, partial collision, sprint FOV, pointer-lock detection. Add partial terrain for geometry contracts and cores for held-item launch behavior. |
+| Player | `npm.cmd run test:player` | Movement modes, [touch input](../tests/touchInput.ts), steps/vaults/clambers, footprint support, partial collision, sprint FOV, pointer-lock detection. Add partial terrain for geometry contracts and cores for held-item launch behavior. See also [touch play](#touch-play). |
 | Cores | `npm.cmd run test:cores` | Physics/hitscan firing, launch rules, trajectories/aim previews, terrain hits, lifetimes, tuning, and toy contacts. Add partial terrain for carving/material truth and debris for shard contacts. |
 | Debris and rubble | `npm.cmd run test:debris` | Fragment counts/shapes/rendering, cleanup, pressure, Rapier admission/support, settling, rubble. Includes existing intermittent Rapier cases; see [the watchlist](../TODO.md#development-follow-up-ci-rigid-debris-validation). |
 | Inventory and items | `npm.cmd run test:inventory` | Item action descriptors, containers, stable selections, hotbar lanes/scrolling, click fire mode. Add world for saved inventory metadata and menus when UI bindings change. |
@@ -114,3 +114,23 @@ Chrome for pointer lock and first-person feel. Select relevant
 [visual scenarios and playtests](automation.md) separately; no focused command
 starts services, opens browsers, or changes saved worlds. Performance work
 starts with a named repro and fresh [diagnostics](performance-hitch-logging.md).
+
+## Touch Play
+
+Use a disposable save library on a touch device or Chrome with touch
+emulation. The [control guide](controls.md#touch-controls) lists gestures.
+Mouse emulation alone misses multi-finger cancellation and tap behavior.
+
+1. Tap Superflat Lab. Hold both sticks, then tap Fly and hold Up while
+   still moving. Release just the look stick. Check that movement continues,
+   turning stops and no mouse capture is requested.
+2. Swipe to look down at open ground. Place and erase a block. Swipe the
+   block strip to the last material, select it, then use Bag to equip the
+   Terraformer. Check a single edit and Auto repeat. Switch lanes mid-hold
+   and verify the new selection stays idle.
+3. Pause with a stick held, resume, open chat and type. Check for accidental
+   menu clicks, pointer lock and lingering movement. Repeat after rotating,
+   backgrounding and switching worlds. Check look sensitivity after reload.
+4. Check phone portrait, short landscape, device safe areas and tablet layouts.
+   Confirm that the reticle stays clear and the hotbar scrolls independently.
+   Recheck the standard keyboard HUD and mouse capture separately on desktop.

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
 import { menuNavigationTests } from "./menuNavigation";
+import { touchInputTests } from "./touchInput";
 import { canopyTests } from "./canopy";
 import { checkWorldMusic } from "./worldMusic";
 import { novaLinkTests } from "./novaLink";
@@ -17625,6 +17626,7 @@ function createSunGlareTestHarness() {
 }
 
 tests.push(...menuNavigationTests);
+tests.push(...touchInputTests);
 tests.push(...canopyTests);
 
 await runSelectedTests(tests, process.argv.slice(2));

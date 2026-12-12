@@ -21,7 +21,8 @@ the root README.
 - Loading a world restores the last saved player feet position, look direction,
   world time of day, active inventory lane, and independent item/block
   selections.
-- `Resume` returns to play and requests mouse capture after pausing.
+- `Resume` returns to play. Mouse input requests pointer lock. Touch play
+  resumes with the two sticks.
 - `Exit to Home` returns to the world list. Switch worlds from the home screen,
   not the pause menu.
 - The pause workspace keeps `Settings`, `Inventory`, `Builder`, and `Debug` available
@@ -34,6 +35,30 @@ the root README.
 - Use `Tab` to move through controls. In a horizontal tab group, `Left`/`Right`
   changes tabs; the settings category rail uses `Up`/`Down`. `Home`/`End` jumps
   to the first/last tab. Selecting a new category starts its content at the top.
+
+## Touch Controls
+
+Tap a world to start. The sticks and buttons appear during play and hide
+for menus and Nova Terminal. On a hybrid device, touch the view to bring
+the controls back. A mouse press switches back to desktop input once
+you've lifted your fingers.
+
+| Control | How to use it |
+| --- | --- |
+| Move | Drag the left stick a little to creep or farther to walk at full speed. Tap Sprint to toggle a run or flight boost. |
+| Look | Hold the right stick off center to keep turning. Swipe the view for a precise adjustment. Swiping the view alone leaves the terrain intact. |
+| Jump, Crouch | Tap Jump to jump, or hold it to climb. Hold Crouch to duck. Crouch during a forward sprint to slide. |
+| Fly | Tap to toggle flight. Hold Up or Down to change altitude. |
+| Bag | Open Inventory. Pick a card to equip it and return to the world. |
+| Blocks, Items | Switch lanes. Tap a slot to select it. Swipe the strip to reach the rest of the materials. The name above it identifies the current selection. |
+| Tool buttons | Unarmed leaves both buttons hidden. The Terraformer has Edit. Blocks have Erase and Place. Cores have Throw or Fire and a separate Aim button you can hold. Drag from a held action to turn while using it. |
+| Semi, Auto | Tap to switch between a single action per press and repeating a held action. |
+| Pause, chat | Use the top-left buttons to pause or open Nova Terminal. With Friendly Wanderers enabled, tap the nearby character's Talk prompt to greet them. |
+
+Change **Look sensitivity** in Pause > Settings > Tools & HUD. This scales
+both the stick and swipes from 25% to 200% and is saved in this browser.
+Enable **Control Hints** there for quick tips. After pausing, switching
+apps or rotating the screen, start a fresh gesture to move or use a tool.
 
 ## Movement
 

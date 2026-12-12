@@ -38,6 +38,25 @@ live in focused modules. A new feature should usually add a pure owner plus a
 small orchestration hook instead of another large inline branch in the frame
 loop.
 
+## Touch Input
+
+[TouchControls](../src/touchControls.ts) owns pointer IDs, capture, gestures,
+the HUD and the browser-local sensitivity preference. Each finger retains
+its original role until release or cancellation. A second finger may never
+produce a browser click. Dispatch a tap on release and consume its follow-up
+click so it cannot land on a newly opened menu. Leave native scrolling to
+menus and the horizontal material strip.
+
+[TouchInput](../src/touchInput.ts) supplies analog movement, angular rates
+and button state to [PlayerController](../src/player.ts). Apply stick turn
+rates with frame delta and swipe displacement once per event. The player
+keeps keyboard state separate, combines directions before limiting speed
+and skips pointer lock while the touch input is attached. [Main](../src/main.ts)
+routes both devices through the same item presses, repeats and selections.
+Pause, text entry, visibility changes, focus loss, resize and world changes
+release touch state. Picking another item releases held tool buttons.
+See the [touch play checks](testing.md#touch-play).
+
 ## World, Chunks, And Streaming
 
 `VoxelWorld` owns loaded chunks, chunk revisions, dirty and modified indexes,

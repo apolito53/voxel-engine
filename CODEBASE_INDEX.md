@@ -42,6 +42,7 @@ For project workflow, start with [AGENTS.md](AGENTS.md). Read the current
 | Task | Start here | Related owners or docs |
 | --- | --- | --- |
 | App lifecycle, render loop, input dispatch | [src/main.ts](src/main.ts) | [index.html](index.html), [src/style.css](src/style.css), [docs/architecture.md](docs/architecture.md) |
+| Touch gestures, sticks, mobile HUD | [src/touchControls.ts](src/touchControls.ts) | [src/touchInput.ts](src/touchInput.ts), [src/touchControls.css](src/touchControls.css), [player controls](docs/controls.md#touch-controls), [browser checks](docs/testing.md#touch-play) |
 | Pause workspace, menu tabs, keyboard focus | [src/menuNavigation.ts](src/menuNavigation.ts) | [index.html](index.html), [src/style.css](src/style.css), [src/main.ts](src/main.ts), [docs/controls.md](docs/controls.md#world-flow) |
 | World streaming, edits, chunk scheduling | [src/world.ts](src/world.ts) | [src/chunk.ts](src/chunk.ts), [src/chunkJobs.ts](src/chunkJobs.ts), [src/chunkProtocol.ts](src/chunkProtocol.ts) |
 | Terrain profiles, trees, world height | [src/terrain.ts](src/terrain.ts) | [src/voxelConstants.ts](src/voxelConstants.ts), [src/blocks.ts](src/blocks.ts), [src/chunkStorage.ts](src/chunkStorage.ts) |
@@ -154,8 +155,8 @@ For project workflow, start with [AGENTS.md](AGENTS.md). Read the current
   snapshot before changing the active world identity.
 - Edited chunk snapshots carry terrain-profile provenance and partial cells.
   Legacy 48m varied worlds also require their existing lift migration.
-- Pointer lock can return a promise or `void`; preserve the guarded browser path
-  and test first-person changes in Chrome.
+- Pointer lock can return a promise or `void`. Keep the guarded desktop path
+  and [skip capture for touch](docs/architecture.md#touch-input), including on resume.
 - Renderer-owned helpers, workers, audio, input listeners, and physics bodies
   need explicit disposal during world exit, HMR, and browser unload.
 - Sun glare preserves the direct scene's existing display colors. Its tiny

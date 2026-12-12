@@ -110,6 +110,12 @@ ignored by git.
 
 ## Core Controls
 
+On a phone or tablet, open a world by touch. Use the left stick to move
+and the right stick to turn, or swipe the scene to aim. Tap **Bag** to
+choose a tool and **Blocks** to build. The [touch controls](docs/controls.md#touch-controls)
+work in portrait and landscape. Adjust look speed under Pause > Settings >
+Tools & HUD.
+
 - `WASD` move, `Mouse` look, `Esc` pause/release mouse or resume from the menu
 - `I` opens or closes Inventory
 - `Space` jump/fly up, `C` crouch/fly down, `Shift` sprint or flight boost

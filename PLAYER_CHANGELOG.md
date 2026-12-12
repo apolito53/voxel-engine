@@ -1,5 +1,12 @@
 # Player release notes
 
+## 0.30.0 - 2026-12-12
+
+- Play with two thumbs on a phone or tablet. Move with the left stick and turn with the right. Swipe the view for a finer adjustment.
+- Tap Sprint or Fly to toggle them. Hold Jump to climb. In flight, Jump and Crouch become Up and Down.
+- Tap Bag for your inventory or switch between Blocks and Items beside the hotbar. Swipe the blocks to find a material, then use Place or Erase. You can drag a held tool button to keep aiming.
+- The pause button opens settings. Adjust touch sensitivity in `Tools & HUD`.
+
 ## 0.29.1 - 2026-12-12
 
 - Breaking terrain should feel smoother, especially in Firefox. The game gets dust, debris and damaged blocks ready while the home screen is open.

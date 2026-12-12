@@ -3,6 +3,8 @@ import changelogMarkdown from "../PLAYER_CHANGELOG.md?raw";
 import packageManifest from "../package.json";
 import terrainAtlasUrl from "./assets/terrain-atlas.png";
 import "./style.css";
+import "./touchControls.css";
+import { TouchControls, touchToolHint, touchToolIcon } from "./touchControls";
 import {
   ADMIN_COMMAND_TOGGLE_KEY,
   isAdminCommandInput,
@@ -717,6 +719,7 @@ const damageIndicators = new DamageIndicatorOverlay(damageIndicatorRoot);
 let worldRegistry: WorldRegistry | null = null;
 let world: VoxelWorld | null = null;
 let player: PlayerController | null = null;
+let touchControls: TouchControls | undefined;
 let inWorld = false;
 let worldTransitioning = false;
 let homeShaderStep = 0;
@@ -771,8 +774,8 @@ let runtimeDiagnosticEventsWritten = 0;
 const pendingPartialBlockMeshJobs = new Map<string, PendingPartialBlockMeshJob>();
 const PARTIAL_BLOCK_MESH_NORMAL_REGION_BUDGET = 8;
 const PARTIAL_BLOCK_MESH_URGENT_REGION_BUDGET = 24;
-let leftMouseButtonDown = false;
-let rightMouseButtonDown = false;
+let primaryHeld = false;
+let secondaryHeld = false;
 let nextPrimaryClickActionAtMs = 0;
 let nextSecondaryClickActionAtMs = 0;
 let terraformerState: TerraformerState | null = null;
@@ -1101,7 +1104,7 @@ const codexPilot = new CodexPilot({
   selectWeapon: selectCodexPilotWeapon,
   fireSelectedPrimary: () => useSelectedHotbarPrimaryAction(requirePlayer()),
   setAdsActive: (active) => {
-    rightMouseButtonDown = active;
+    secondaryHeld = active;
   },
   getCoreAimPreviewEnabled: () => coreAimPreviewEnabled,
   getCloudShadowDebugSnapshot: () => cloudShadowDebug.snapshot(),
@@ -1383,6 +1386,26 @@ async function startApp(): Promise<void> {
 function wireMenuControls(): void {
   const activePlayer = requirePlayer();
 
+  touchControls = new TouchControls({
+    player: activePlayer,
+    signal: mainAbortController.signal,
+    hotbar,
+    canPlay: () => inWorld && activePlayer.active && !worldTransitioning && !document.hidden,
+    onInputChange: () => {
+      clearPointerHoldState();
+      renderHotbar();
+    },
+    onUse: setItemButtonHeld,
+    onSelect: selectHotbarIndex,
+    onInventory: toggleInventory,
+    onLane: () => setBuilderLane(inventoryState.activeLane === "items" ? "blocks" : "items"),
+    onFireMode: toggleSelectedClickFireMode,
+    onChat: openNovaChat,
+    onTap: () => gameAudio.playUiClick(),
+    onTalk: () => friendlyNpcs.talk(friendlyNpcWorld, camera.position)
+  });
+  touchControls.connect();
+
   activePlayer.onPauseChange = (paused: boolean) => {
     friendlyNpcs.setActive(friendlyNpcsEnabled && inWorld && !paused && !worldTransitioning && !document.hidden);
     pauseMenu.classList.toggle("is-hidden", !inWorld || !paused);
@@ -1398,6 +1421,8 @@ function wireMenuControls(): void {
         pauseScrollResetPending = false;
       }
       if (inWorld) pauseTabs.focusActive();
+    } else {
+      touchControls?.revealSelection();
     }
   };
 
@@ -1683,6 +1708,7 @@ function openNovaChatInputMode(): void {
   // Chat is an in-world overlay rather than a pause-menu panel. Suspend only
   // movement/look so the player can type, then restore pointer lock on close.
   pauseMenu.classList.add("is-hidden");
+  clearPointerHoldState();
   requirePlayer().suspendForTextInput();
 }
 
@@ -1692,7 +1718,7 @@ function closeNovaChatInputMode(): void {
   requirePlayer().resume();
 }
 
-function toggleInventoryFromKeyboard(): void {
+function toggleInventory(): void {
   if (!pauseMenu.classList.contains("is-hidden") && !pauseInventoryPanel.hidden) {
     resumeFromPause();
     return;
@@ -2070,6 +2096,10 @@ function writeCoreAimPreviewEnabled(enabled: boolean): void {
 
 window.addEventListener("resize", () => {
   noteUserActivity();
+  if (touchControls?.enabled) {
+    touchControls.reset();
+    touchControls.revealSelection();
+  }
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(qualityController.renderPixelRatio);
@@ -2164,7 +2194,7 @@ document.addEventListener("keydown", (event) => {
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    toggleInventoryFromKeyboard();
+    toggleInventory();
     return;
   }
 
@@ -2295,35 +2325,22 @@ window.addEventListener("beforeunload", () => {
 renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault(), eventListenerOptions);
 renderer.domElement.addEventListener("mousedown", (event) => {
   noteUserActivity();
-  if (!inWorld) return;
-
-  const activePlayer = requirePlayer();
+  if (!inWorld || !player?.active || touchControls?.enabled) return;
 
   if (event.button === 0) {
-    leftMouseButtonDown = true;
-    rightMouseButtonDown = (event.buttons & 2) !== 0;
-    handleClickActionPress("primary", activePlayer, performance.now());
-    return;
-  }
-
-  if (event.button === 2) {
-    rightMouseButtonDown = true;
-    handleClickActionPress("secondary", activePlayer, performance.now());
+    secondaryHeld = (event.buttons & 2) !== 0;
+    setItemButtonHeld("primary", true);
+  } else if (event.button === 2) {
+    setItemButtonHeld("secondary", true);
   }
 }, eventListenerOptions);
 document.addEventListener("mouseup", (event) => {
-  if (event.button === 0) {
-    leftMouseButtonDown = false;
-    nextPrimaryClickActionAtMs = 0;
-    resetTerraformerState();
-  }
-  if (event.button === 2) {
-    rightMouseButtonDown = false;
-    nextSecondaryClickActionAtMs = 0;
-  }
+  if (touchControls?.enabled) return;
+  if (event.button === 0) setItemButtonHeld("primary", false);
+  if (event.button === 2) setItemButtonHeld("secondary", false);
 }, eventListenerOptions);
-document.addEventListener("pointercancel", () => {
-  clearPointerHoldState();
+document.addEventListener("pointercancel", (event) => {
+  if (event.pointerType === "mouse" && !touchControls?.enabled) clearPointerHoldState();
 }, eventListenerOptions);
 renderer.domElement.addEventListener("wheel", (event) => {
   noteUserActivity();
@@ -2338,8 +2355,9 @@ renderer.domElement.addEventListener("wheel", (event) => {
 }, wheelListenerOptions);
 
 function clearPointerHoldState(): void {
-  leftMouseButtonDown = false;
-  rightMouseButtonDown = false;
+  touchControls?.reset();
+  primaryHeld = false;
+  secondaryHeld = false;
   resetHeldClickRepeatState();
   resetTerraformerState();
 }
@@ -2353,9 +2371,12 @@ function resetHeldClickRepeatState(): void {
   nextSecondaryClickActionAtMs = 0;
 }
 
-function handleClickActionPress(button: ItemUseButton, activePlayer: PlayerController, nowMs: number): void {
-  setNextClickActionTime(button, nowMs + FULL_AUTO_CLICK_ACTION_INTERVAL_MS);
-  useSelectedHotbarAction(activePlayer, getSelectedHotbarAction(button));
+function setItemButtonHeld(button: ItemUseButton, held: boolean): void {
+  if (button === "primary") primaryHeld = held;
+  else secondaryHeld = held;
+  setNextClickActionTime(button, held ? performance.now() + FULL_AUTO_CLICK_ACTION_INTERVAL_MS : 0);
+  if (held) useSelectedHotbarAction(requirePlayer(), getSelectedHotbarAction(button));
+  else if (button === "primary") resetTerraformerState();
 }
 
 function useSelectedHotbarPrimaryAction(activePlayer: PlayerController): void {
@@ -2386,8 +2407,6 @@ function setNextClickActionTime(button: ItemUseButton, nextAtMs: number): void {
 }
 
 function useSelectedHotbarAction(activePlayer: PlayerController, action: ItemAction): void {
-  // Mouse buttons dispatch item actions now, not hard-coded hotbar kinds. That
-  // is the seam future FPS weapons, dungeon tools, or RTS commands can share.
   switch (action.kind) {
     case "none":
       resetTerraformerState();
@@ -2494,13 +2513,13 @@ function showBuilderStatus(message: string): void {
 }
 
 function updateHeldClickActions(nowMs: number): void {
-  if (!leftMouseButtonDown) {
+  if (!primaryHeld) {
     resetTerraformerState();
   } else {
     repeatHeldClickAction("primary", nowMs);
   }
 
-  if (rightMouseButtonDown) {
+  if (secondaryHeld) {
     repeatHeldClickAction("secondary", nowMs);
   }
 }
@@ -2651,6 +2670,7 @@ function animate(): void {
 
     const playerVerticalVelocityBeforeUpdate = activePlayer.velocity.y;
     activePlayer.update(delta);
+    if (activePlayer.touchInput) touchControls?.syncFlight();
     gameAudio.updatePlayerMotion(delta, {
       active: activePlayer.active,
       onGround: activePlayer.onGround,
@@ -3076,7 +3096,7 @@ function shouldSuspendAnimationLoop(now: number): boolean {
 
 function hasActiveEngineWork(): boolean {
   if (!inWorld || !world) return false;
-  if (leftMouseButtonDown || rightMouseButtonDown) return true;
+  if (primaryHeld || secondaryHeld || touchControls?.hasContacts) return true;
   if (world.hasPendingRuntimeWork()) return true;
   if (debrisSettlerStats.activeFragments > 0) return true;
   if (physicsCoreTrail.getActiveTrailCount() > 0) return true;
@@ -3313,12 +3333,17 @@ function getSelectedBuilderBlockName(): string {
 function renderHotbar(): void {
   const activeItems = getActiveHotbarItems();
   const activeIndex = getActiveHotbarIndex();
+  const touch = touchControls?.enabled;
   const laneLabel = `${inventoryState.activeLane === "blocks" ? "Blocks" : "Items"} | ${formatClickFireModeShort(clickFireMode)}`;
 
   const laneNode = document.createElement("div");
   laneNode.className = "hotbar-lane";
-  laneNode.textContent = laneLabel;
-  if (inventoryState.activeLane === "blocks") {
+  laneNode.textContent = touch ? getHotbarItemLabel(getSelectedHotbarItem(), itemRegistry) : laneLabel;
+  if (touch && inventoryState.activeLane === "blocks") {
+    const count = document.createElement("span");
+    count.textContent = `${activeIndex + 1} / ${activeItems.length}`;
+    laneNode.append(count);
+  } else if (inventoryState.activeLane === "blocks") {
     const selection = document.createElement("span");
     selection.className = "hotbar-block-name";
     selection.textContent = " · " + getSelectedBuilderBlockName();
@@ -3329,26 +3354,37 @@ function renderHotbar(): void {
   slotsNode.className = "hotbar-slots";
 
   activeItems.forEach((item, index) => {
-    const button = document.createElement("div");
+    const button = document.createElement(touch ? "button" : "div");
+    if (touch) {
+      button.dataset.slot = String(index);
+      button.setAttribute("type", "button");
+      button.setAttribute("aria-label", getHotbarItemLabel(item, itemRegistry));
+    }
     button.className = "hotbar-slot";
     const active = index === activeIndex;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-current", active ? "true" : "false");
 
-    const number = document.createElement("span");
-    number.className = "hotbar-slot-number";
-    number.textContent = index < 9 ? String(index + 1) : "";
-    button.appendChild(number);
+    if (!touch) {
+      const number = document.createElement("span");
+      number.className = "hotbar-slot-number";
+      number.textContent = index < 9 ? String(index + 1) : "";
+      button.appendChild(number);
+    }
 
     const placeAction = getHotbarSecondaryAction(item, itemRegistry);
     if (placeAction.kind === "terrain:place-block") {
       button.appendChild(createBlockTexturePreview(placeAction.block, "hotbar-slot-swatch"));
+    } else if (touch) {
+      button.appendChild(touchToolIcon(getHotbarPrimaryAction(item, itemRegistry)));
     }
 
-    const label = document.createElement("span");
-    label.className = "hotbar-slot-label";
-    label.textContent = getHotbarItemLabel(item, itemRegistry);
-    button.appendChild(label);
+    if (!touch) {
+      const label = document.createElement("span");
+      label.className = "hotbar-slot-label";
+      label.textContent = getHotbarItemLabel(item, itemRegistry);
+      button.appendChild(label);
+    }
 
     if (item.quantity !== null) {
       const quantity = document.createElement("span");
@@ -3360,6 +3396,10 @@ function renderHotbar(): void {
   });
 
   hotbar.replaceChildren(laneNode, slotsNode);
+  if (touch) {
+    touchControls?.syncHotbar(getSelectedHotbarAction("primary"), getSelectedHotbarAction("secondary"),
+      inventoryState.activeLane, clickFireMode);
+  }
 }
 
 function setBuilderLane(
@@ -3410,10 +3450,13 @@ function renderInventoryItemCards(): void {
     header.append(title, availability);
 
     const action = document.createElement("span");
-    action.className = "inventory-card-action";
+    action.className = "inventory-card-action inventory-key-action";
     action.textContent = describeHotbarItemActions(item);
 
-    card.append(header, action);
+    const touchAction = document.createElement("span");
+    touchAction.className = "inventory-card-action inventory-touch-action";
+    touchAction.textContent = touchToolHint(getHotbarPrimaryAction(item, itemRegistry), getHotbarSecondaryAction(item, itemRegistry));
+    card.append(header, action, touchAction);
     card.addEventListener("click", () => {
       selectInventoryCatalogItemForGameplay("items", item.itemId);
       resumeFromPause();
@@ -3630,6 +3673,7 @@ function selectInventoryCatalogItemForGameplay(lane: InventoryLane, itemId: Item
 }
 
 function applySelectedInventoryItem(): void {
+  touchControls?.releaseTools();
   resetTerraformerState();
   resetHeldClickRepeatState();
   const selectedItem = getSelectedHotbarItem();
@@ -3684,7 +3728,7 @@ function updateSprintFeedback(sprintActive: boolean, adsActive: boolean, delta: 
 }
 
 function isPlayerCoreAdsActive(): boolean {
-  if (!rightMouseButtonDown) return false;
+  if (!secondaryHeld) return false;
   const selectedItem = getSelectedHotbarItem();
   return canThrowCoreWithHotbarItem(selectedItem, itemRegistry)
     || canFireHitscanCoreWithHotbarItem(selectedItem, itemRegistry);
@@ -4807,7 +4851,7 @@ function createPlayerCoreFiringSolution(radius: number): PlayerCoreFiringSolutio
     : new THREE.Vector3(0, 0, -1);
   const adsOrigin = camera.position.clone().addScaledVector(cameraDirection, PLAYER_CORE_MUZZLE_FORWARD_METERS);
 
-  if (rightMouseButtonDown) {
+  if (secondaryHeld) {
     return {
       origin: adsOrigin,
       direction: cameraDirection
@@ -5630,6 +5674,7 @@ async function createSuperflatWorld(): Promise<void> {
 
 async function loadWorld(worldId: string): Promise<void> {
   if (worldTransitioning) return;
+  clearPointerHoldState();
   novaInvitation.disconnect();
   worldTransitioning = true;
   friendlyNpcs.setActive(false);

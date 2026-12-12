@@ -52,7 +52,8 @@ export class FriendlyNpcController {
     this.speaker = document.createElement("strong");
     this.speaker.className = "friendly-npc-speaker";
     this.speech = document.createElement("p");
-    this.prompt = document.createElement("div");
+    this.prompt = document.createElement("button");
+    this.prompt.tabIndex = -1;
     this.prompt.className = "friendly-npc-prompt";
     this.overlay.append(this.speaker, this.speech, this.prompt);
     document.body.append(this.overlay);
@@ -135,7 +136,7 @@ export class FriendlyNpcController {
     this.speaker.hidden = !snapshot.message;
     setText(this.speech, snapshot.message?.text ?? "");
     this.speech.hidden = !snapshot.message;
-    setText(this.prompt, target ? `[E] Talk to ${target.name}` : "");
+    setText(this.prompt, target ? `Talk to ${target.name}` : "");
     this.prompt.hidden = !target;
   }
 

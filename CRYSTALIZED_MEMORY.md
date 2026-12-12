@@ -45,6 +45,11 @@ owners and risk pointers in [CODEBASE_INDEX.md](CODEBASE_INDEX.md).
   behavior in `menuNavigation.ts`, pause/shortcut policy in `main.ts`, and
   controls bound to their existing preference/inventory owners. See
   [the pause workspace controls](docs/controls.md#world-flow).
+- A second finger can release without a browser click. A first finger can
+  produce a follow-up click over a menu opened by its release. Keep
+  [touch input](docs/architecture.md#touch-input) tied to each pointer and
+  [test with a stick held](docs/testing.md#touch-play), especially for
+  pausing and switching items.
 - Authored full-color terrain pixels own material hue; chunk/worker/partial
   vertices carry neutral lighting. Keep separate block tints for untextured
   debris, and export menu previews from the same editable Workshop source.

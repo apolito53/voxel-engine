@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Voxel Sandbox Engine</title>
   </head>
   <body>
@@ -20,7 +20,69 @@
         <span class="hud-pill"><b>Esc</b> pause</span>
       </div>
     </div>
-    <div id="hotbar" aria-label="Selected item hotbar"></div>
+    <div id="touch-controls" role="group" aria-label="Touch controls">
+      <div class="touch-hints">Swipe the view to aim. Hold Jump to climb. Tap Fly or Sprint to toggle. Swipe the block strip for more.</div>
+      <div class="touch-toolbar">
+        <button id="touch-pause" class="touch-button" type="button" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+        </button>
+        <button id="touch-chat" class="touch-button" type="button" aria-label="Nova Terminal">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-5 4v-4H3V4zM8 10.5h.2m3.8 0h.2m3.8 0h.2"/></svg>
+        </button>
+        <button id="touch-mode" class="touch-button" type="button" aria-pressed="false">Semi</button>
+      </div>
+      <div class="touch-pad touch-left">
+        <div class="touch-row">
+          <button id="touch-sprint" class="touch-button" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg>
+            Sprint
+          </button>
+          <button id="touch-flight" class="touch-button" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="m3 12 18-9-8 18-2-8-8-1Zm8 1L21 3"/></svg>
+            Fly
+          </button>
+        </div>
+        <div class="touch-stick" data-hold="move" role="group" aria-label="Movement stick">
+          <div class="touch-knob">
+            <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3m0 14-3 3-3-3M5 15l-3-3 3-3m14 0 3 3-3 3"/></svg>
+          </div>
+          <span>Move</span>
+        </div>
+      </div>
+      <div class="touch-pad touch-right">
+        <div class="touch-row">
+          <button class="touch-button" data-hold="primary" type="button" hidden></button>
+          <button class="touch-button" data-hold="secondary" type="button" hidden></button>
+        </div>
+        <div class="touch-stick" data-hold="look" role="group" aria-label="Look stick">
+          <div class="touch-knob">
+            <svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <span>Look</span>
+        </div>
+        <div class="touch-vertical">
+          <button class="touch-button" data-hold="jump" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 18V3m-6 6 6-6 6 6M5 21h14"/></svg>
+            <span>Jump</span>
+          </button>
+          <button class="touch-button" data-hold="crouch" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6M5 21h14"/></svg>
+            <span>Crouch</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="hotbar-dock">
+      <button id="touch-inventory" class="touch-button" type="button" aria-label="Inventory">
+        <svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M6 6h12l2 4v11H4V10zM8 21v-7h8v7M10 10h4"/></svg>
+        Bag
+      </button>
+      <div id="hotbar" aria-label="Selected item hotbar"></div>
+      <button id="touch-lane" class="touch-button" type="button">
+        <svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+        <span>Blocks</span>
+      </button>
+    </div>
     <div id="nova-message" aria-live="polite"></div>
     <div
       id="nova-chat"
@@ -486,6 +548,17 @@
                   <h2>Tools &amp; HUD</h2>
                   <p>Shape your tools and choose what stays on screen.</p>
                 </div>
+                <section class="settings-section touch-settings">
+                  <h3 class="settings-section-title">Touch controls</h3>
+                  <p class="settings-section-copy">Move with the left stick. Turn with the right stick or swipe the view to aim. Tap Sprint or Fly to toggle. Hold Jump to climb. Swipe through blocks along the bottom.</p>
+                  <label class="settings-field" for="touch-look-slider">
+                    <span class="settings-label-row">
+                      <span class="settings-label">Look sensitivity</span>
+                      <span id="touch-look-value" class="settings-value">100%</span>
+                    </span>
+                    <input id="touch-look-slider" class="range-input" type="range" min="25" max="200" step="5" value="100" />
+                  </label>
+                </section>
                 <section class="settings-section">
                   <h3 class="settings-section-title">Terraformer</h3>
                   <div class="settings-fields">
@@ -544,7 +617,7 @@
                     <label class="settings-toggle" for="control-hints-toggle">
                       <span class="settings-toggle-copy">
                         <span class="settings-toggle-title">Control Hints</span>
-                        <span class="settings-toggle-hint">Show the left-side quick controls while playing</span>
+                        <span class="settings-toggle-hint">Show quick control tips while playing</span>
                       </span>
                       <input id="control-hints-toggle" class="toggle-input" type="checkbox" />
                     </label>

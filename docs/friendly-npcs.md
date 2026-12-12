@@ -3,7 +3,8 @@
 Friendly Wanderers is an optional NPC experiment, disabled by default since
 `v0.23.0`. Enable it under Pause > Debug to spawn the three characters near you.
 They stroll within a local home area, stop to idle, and notice a nearby player.
-Approach an unobstructed wanderer and press `E` when the greeting hint appears.
+Approach an unobstructed wanderer and press `E` or tap the Talk prompt on
+[touch screens](controls.md#touch-controls).
 Nova Pilot and ambient [birds](wildlife.md) retain separate owners.
 
 The toggle saves a browser preference, separate from world data. Turning it off
