@@ -1,19 +1,19 @@
 # Working Memory
 
-v0.31.0 adds [world sound](docs/architecture.md#world-sound) to the browser
-sandbox. The [effect bank and generator](assets/sfx/README.md) cover ten
-material families, movement, tools, building, the drone, UI, wind and wildlife.
-No migration. Music timing and controls are unchanged.
+v0.32.0 adds [fullscreen](docs/controls.md#touch-controls) to touch play,
+Home and Pause. The browser owns fullscreen state. The manifest requests
+fullscreen for Home Screen launches. No save migration.
 
-All 146 focused cases passed, followed by all 467 engine cases, seven test
-selector checks and the production build. In headless Chromium, desktop and
-touch emulation entered Sunwashed Song and exercised pause, mute, resume
-and exit. The production preview played the bank and displayed v0.31.0.
-A Superflat Lab room went quiet, opened and closed with terrain edits. A
-10,000-event burst started four effects on Potato. Hiding, restoring and
-disposing the context passed. Physical phone output and mobile Safari remain
-unverified. See the [sound checks](docs/testing.md#sound-effects) and
-[touch play](docs/testing.md#touch-play).
+All 36 focused cases passed. Full validation passed on retry with 469 engine
+cases, seven selector checks and the production build. The first pass hit
+the [known fast-fall failure](TODO.md#development-follow-up-ci-rigid-debris-validation).
+The isolated case passed without physics changes.
+
+Chromium [touch checks](docs/testing.md#touch-play) covered the three
+buttons, entering Sunwashed Song, rotation, two-finger use, browser exit,
+returning home, blocked requests and the fallback hint. Desktop kept its
+normal controls. Physical phones, mobile Safari and installation from
+the Home Screen remain unverified.
 
 For [Firefox terrain impacts](docs/performance-hitch-logging.md#terrain-impact-hitches),
 v0.29.1 cleared measured 45 ms frames in two matched 65-impact runs.

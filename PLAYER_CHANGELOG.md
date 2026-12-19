@@ -1,5 +1,10 @@
 # Player release notes
 
+## 0.32.0 - 2026-12-18
+
+- Tap Fullscreen on the home screen to hide the browser bar. Look for the expand icon beside chat during play or next to Resume when paused. Tap again to exit.
+- If your browser lacks a fullscreen button, try Add to Home Screen and launch the game from its icon.
+
 ## 0.31.0 - 2026-12-12
 
 - Listen for the change from grass to hollow wood and loose stone. Steps, landings, placing blocks and carving have their own material sounds.

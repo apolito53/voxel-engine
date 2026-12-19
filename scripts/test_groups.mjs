@@ -69,10 +69,10 @@ export const TEST_GROUPS = {
     prefixes: ["item registry ", "hotbar ", "inventory ", "click fire mode "]
   },
   menus: {
-    description: "Pause tabs, settings ownership, keyboard focus, deletion copy, and release notes",
+    description: "Pause tabs, touch fullscreen, settings ownership, keyboard focus, deletion copy, and release notes",
     prefixes: [
       "menu tab", "vertical settings tabs ", "keyboard reveals focused categories ",
-      "pause menu ", "delete-world dialog ", "changelog "
+      "pause menu ", "touch fullscreen ", "delete-world dialog ", "changelog "
     ]
   },
   builder: {

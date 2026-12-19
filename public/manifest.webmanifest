@@ -1,0 +1,8 @@
+{
+  "name": "Voxel Sandbox Engine",
+  "short_name": "Voxel Sandbox",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#1d2430",
+  "theme_color": "#1d2430"
+}

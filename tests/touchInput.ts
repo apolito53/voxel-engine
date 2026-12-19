@@ -6,6 +6,7 @@ import { createVoxelSandboxItemRegistry } from "../src/items";
 import { PlayerController } from "../src/player";
 import { LOOK_SENSITIVITY, WALK_SPEED } from "../src/playerMovement";
 import { touchToolHint } from "../src/touchControls";
+import { connectTouchFullscreen } from "../src/touchFullscreen";
 import { TouchInput, touchSensitivity, touchStick } from "../src/touchInput";
 
 function withPlayer(check: (player: PlayerController, input: TouchInput) => void): void {
@@ -38,6 +39,75 @@ function withPlayer(check: (player: PlayerController, input: TouchInput) => void
 }
 
 export const touchInputTests = [
+  {
+    name: "touch fullscreen requests the whole page on tap and follows browser exits",
+    async run() {
+      const abort = new AbortController();
+      const changes: boolean[] = [];
+      const requests: FullscreenOptions[] = [];
+      const root = { requestFullscreen: async (options: FullscreenOptions) => { requests.push(options); } };
+      let exits = 0;
+      const doc = Object.assign(new EventTarget(), {
+        documentElement: root,
+        fullscreenElement: null as typeof root | null,
+        fullscreenEnabled: true,
+        exitFullscreen: async () => { exits++; }
+      });
+      const toggle = connectTouchFullscreen(doc as unknown as Document, abort.signal,
+        active => changes.push(active), () => assert.fail("unexpected failure"));
+      assert.ok(toggle);
+      const entering = toggle();
+      assert.deepEqual(requests, [{ navigationUI: "hide" }], "request runs synchronously in the gesture");
+      await Promise.all([entering, toggle()]);
+      assert.equal(requests.length, 1);
+      assert.deepEqual(changes, [false], "wait for the browser to confirm");
+      doc.fullscreenElement = root;
+      doc.dispatchEvent(new Event("fullscreenchange"));
+      await toggle();
+      assert.equal(exits, 1);
+      doc.fullscreenElement = null;
+      doc.dispatchEvent(new Event("fullscreenchange"));
+      assert.deepEqual(changes, [false, true, false]);
+      abort.abort();
+      doc.dispatchEvent(new Event("fullscreenchange"));
+      await toggle();
+      assert.equal(requests.length, 1);
+      assert.equal(changes.length, 3);
+    }
+  },
+  {
+    name: "touch fullscreen respects blocked requests and supports prefixed WebKit",
+    async run() {
+      const signal = new AbortController().signal;
+      let errors = 0;
+      let active = false;
+      const root = { webkitRequestFullscreen: () => { doc.webkitFullscreenElement = root; } };
+      const doc = Object.assign(new EventTarget(), {
+        documentElement: root,
+        webkitFullscreenElement: null as typeof root | null,
+        webkitFullscreenEnabled: false,
+        webkitExitFullscreen: () => { doc.webkitFullscreenElement = null; }
+      });
+      const connect = () => connectTouchFullscreen(doc as unknown as Document, signal,
+        value => { active = value; }, () => { errors++; });
+      assert.equal(connect(), null);
+      doc.webkitFullscreenEnabled = true;
+      const toggle = connect();
+      assert.ok(toggle);
+      await toggle();
+      doc.dispatchEvent(new Event("webkitfullscreenchange"));
+      assert.equal(active, true);
+      await toggle();
+      doc.dispatchEvent(new Event("webkitfullscreenchange"));
+      assert.equal(active, false);
+      doc.dispatchEvent(new Event("webkitfullscreenerror"));
+      assert.equal(errors, 1);
+      root.webkitRequestFullscreen = async () => { throw new Error("denied"); };
+      await toggle();
+      assert.equal(errors, 2);
+      assert.equal(active, false);
+    }
+  },
   {
     name: "inventory touch actions follow the active tool and every block material",
     run() {

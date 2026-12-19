@@ -29,7 +29,7 @@ Run those checks separately when the change calls for them.
 | Cores | `npm.cmd run test:cores` | Physics/hitscan firing, launch rules, trajectories/aim previews, terrain hits, lifetimes, tuning, and toy contacts. Add partial terrain for carving/material truth and debris for shard contacts. |
 | Debris and rubble | `npm.cmd run test:debris` | Fragment counts/shapes/rendering, cleanup, pressure, Rapier admission/support, settling, rubble. Includes existing intermittent Rapier cases; see [the watchlist](../TODO.md#development-follow-up-ci-rigid-debris-validation). |
 | Inventory and items | `npm.cmd run test:inventory` | Item action descriptors, containers, stable selections, hotbar lanes/scrolling, click fire mode. Add world for saved inventory metadata and menus when UI bindings change. |
-| Menus | `npm.cmd run test:menus` | Pause tabs, keyboard focus/disposal, setting location/bindings, deletion wording, release-note parsing. Add the affected setting/item group when behavior also changes. |
+| Menus | `npm.cmd run test:menus` | Pause tabs, [touch fullscreen](../tests/touchInput.ts), keyboard focus/disposal, setting location/bindings, deletion wording, release-note parsing. Add the affected setting/item group when behavior also changes. |
 | Builder and admin tools | `npm.cmd run test:builder` | Builder brushes, admin parsing/fixtures, target highlight. Terraformer belongs to partial terrain. |
 | Nova companion | `npm.cmd run test:companion` | Pilot, context journal, chat, terminal, agent claims, inbox, host transport, camera alignment and flight clearance. See [visit checks](nova-companion.md#verification) for browser boundaries. |
 | Friendly NPCs | `npm.cmd run test:npcs` | Opt-in preference, ground navigation, terrain collision, player perception and conversation, and lifecycle. Add player and partial terrain for shared collision contracts. |
@@ -150,3 +150,8 @@ Mouse emulation alone misses multi-finger cancellation and tap behavior.
 4. Check phone portrait, short landscape, device safe areas and tablet layouts.
    Confirm that the reticle stays clear and the hotbar scrolls independently.
    Recheck the standard keyboard HUD and mouse capture separately on desktop.
+5. Enter fullscreen from Home, load a world, rotate and check the canvas,
+   controls and minimap. Toggle with a stick held and again from Pause.
+   Exit via the browser and check that all three buttons follow the change.
+   Test a denied request and a browser with fullscreen disabled. Only the
+   latter should replace the buttons with a Home Screen hint.

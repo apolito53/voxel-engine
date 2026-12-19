@@ -110,8 +110,10 @@ ignored by git.
 
 ## Core Controls
 
-On a phone or tablet, open a world by touch. Use the left stick to move
-and the right stick to turn, or swipe the scene to aim. Tap **Bag** to
+On a phone or tablet, tap **Fullscreen** on the home screen or the expand
+icon beside chat during play to hide the browser bar. Tap a world to start.
+Use the left stick to move and the right stick to turn, or swipe the scene
+to aim. Tap **Bag** to
 choose a tool and **Blocks** to build. The [touch controls](docs/controls.md#touch-controls)
 work in portrait and landscape. Adjust look speed under Pause > Settings >
 Tools & HUD.

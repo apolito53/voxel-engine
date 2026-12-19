@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Voxel Sandbox Engine</title>
   </head>
   <body>
@@ -29,6 +30,7 @@
         <button id="touch-chat" class="touch-button" type="button" aria-label="Nova Terminal">
           <svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-5 4v-4H3V4zM8 10.5h.2m3.8 0h.2m3.8 0h.2"/></svg>
         </button>
+        <button id="touch-fullscreen" class="touch-button" type="button" data-fullscreen hidden></button>
         <button id="touch-mode" class="touch-button" type="button" aria-pressed="false">Semi</button>
       </div>
       <div class="touch-pad touch-left">
@@ -83,6 +85,7 @@
         <span>Blocks</span>
       </button>
     </div>
+    <div id="fullscreen-status" role="status"></div>
     <div id="nova-message" aria-live="polite"></div>
     <div
       id="nova-chat"
@@ -140,7 +143,9 @@
               aria-haspopup="dialog"
               aria-controls="changelog-dialog"
             ></button>
+            <button id="home-fullscreen" class="touch-button" type="button" data-fullscreen hidden></button>
           </div>
+          <div id="fullscreen-hint" hidden>To hide the address bar, choose Add to Home Screen in your browser and launch the game from its icon.</div>
         </div>
         <div class="home-groves">
           <button id="sunwashed-song" class="grove-entry" type="button" disabled>
@@ -242,6 +247,7 @@
             </div>
             <h1 id="pause-title">Make yourself at home.</h1>
           </div>
+          <button id="pause-fullscreen" class="touch-button" type="button" data-fullscreen hidden></button>
           <button id="resume-button" class="menu-button pause-resume" type="button">
             Resume
             <kbd>Esc</kbd>

@@ -3,10 +3,13 @@ import { requireElement } from "./dom";
 import type { InventoryLane } from "./inventory";
 import type { ItemAction, ItemUseButton } from "./items";
 import type { PlayerController } from "./player";
+import { connectTouchFullscreen } from "./touchFullscreen";
 import { TouchInput, touchSensitivity, touchStick } from "./touchInput";
 
 const LOOK_KEY = "voxel-touch-sensitivity";
 const ICONS = {
+  Expand: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
+  Shrink: "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5",
   Unarmed: "M6 12V6a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7l-3 6H9l-7-8q0-3 2-2l2 2",
   Edit: "m4 16 11-11 4 4L8 20H4zM15 5l2-2 4 4-2 2M12 20h8",
   Throw: "M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM3 10C0 16 2 20 14 15S21 4 18 6",
@@ -100,6 +103,7 @@ export class TouchControls {
     };
     bind("#touch-pause", () => player.pause());
     bind("#touch-chat", onChat);
+    this.connectFullscreen();
     bind("#touch-inventory", onInventory);
     bind("#touch-lane", onLane);
     bind("#touch-mode", onFireMode);
@@ -180,6 +184,45 @@ export class TouchControls {
 
   get hasContacts(): boolean {
     return this.contacts.size > 0;
+  }
+
+  private connectFullscreen(): void {
+    // An installed game can already fill the screen without an API session to exit.
+    if (window.matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement) return;
+    const { signal } = this.options;
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-fullscreen]");
+    const status = requireElement<HTMLElement>("#fullscreen-status");
+    let timeout: number | undefined;
+    const clear = () => {
+      window.clearTimeout(timeout);
+      status.textContent = "";
+    };
+    const toggle = connectTouchFullscreen(document, signal, active => {
+      clear();
+      const label = active ? "Exit fullscreen" : "Fullscreen";
+      for (const button of buttons) {
+        button.hidden = false;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.replaceChildren(glyph(active ? "Shrink" : "Expand"));
+        if (button.id === "home-fullscreen") button.append(label);
+      }
+    }, () => {
+      clear();
+      status.textContent = "Fullscreen unavailable. Try opening the game in your main browser.";
+      timeout = window.setTimeout(clear, 4500);
+    });
+    if (!toggle) {
+      requireElement<HTMLElement>("#fullscreen-hint").hidden = false;
+      return;
+    }
+    // Menu buttons get native clicks. Play uses the same multi-touch release
+    // path as Pause, including when another finger is holding a stick.
+    for (const button of buttons) {
+      if (button.id === "touch-fullscreen") this.taps.set(button, toggle);
+      else button.addEventListener("click", toggle, { signal });
+    }
+    signal.addEventListener("abort", clear, { once: true });
   }
 
   private activate(button: HTMLElement): void {

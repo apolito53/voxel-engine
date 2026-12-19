@@ -47,6 +47,11 @@ produce a browser click. Dispatch a tap on release and consume its follow-up
 click so it cannot land on a newly opened menu. Leave native scrolling to
 menus and the horizontal material strip.
 
+[Touch fullscreen](../src/touchFullscreen.ts) requests the document root
+directly on a gesture so the game and its sibling overlays stay together.
+The browser's fullscreen change event owns the button state, including
+system exits. The existing resize handler refits the camera and canvas.
+
 [TouchInput](../src/touchInput.ts) supplies analog movement, angular rates
 and button state to [PlayerController](../src/player.ts). Apply stick turn
 rates with frame delta and swipe displacement once per event. The player

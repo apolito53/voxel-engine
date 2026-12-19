@@ -43,6 +43,13 @@ for menus and Nova Terminal. On a hybrid device, touch the view to bring
 the controls back. A mouse press switches back to desktop input once
 you've lifted your fingers.
 
+Tap **Fullscreen** on the home screen to hide the browser bar. The expand
+icon beside chat or next to **Resume** does the same thing. Tap again
+to exit. You can pause and switch worlds while staying in fullscreen.
+If your browser lacks this control, try **Add to Home Screen** and open
+the game from its icon. A separately installed web app may have its own
+local saves.
+
 | Control | How to use it |
 | --- | --- |
 | Move | Drag the left stick a little to creep or farther to walk at full speed. Tap Sprint to toggle a run or flight boost. |

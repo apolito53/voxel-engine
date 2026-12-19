@@ -9,6 +9,15 @@
 - Kept the full test/validation gate, added selector regressions, and made its
   full-test entry reject selection arguments with a focused-command hint.
 
+## 0.32.0 - 2026-12-18
+
+### Added
+
+- Added [touch fullscreen](docs/controls.md#touch-controls) to Home, Pause and
+  the in-game toolbar. The page root keeps overlays visible, and browser
+  events synchronize the three buttons. The [web app manifest](public/manifest.webmanifest)
+  requests fullscreen for Home Screen launches.
+
 ## 0.31.0 - 2026-12-12
 
 ### Added

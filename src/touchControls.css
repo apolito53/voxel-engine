@@ -1,6 +1,8 @@
 /* Menus retain native scrolling. Only fingers over live controls or the view belong to play. */
 #touch-controls,
 #hotbar-dock > .touch-button,
+body:not(.touch-mode) [data-fullscreen],
+body:not(.touch-mode) #fullscreen-hint,
 body:not(.touch-mode) .touch-settings,
 body:not(.touch-mode) .inventory-touch-action,
 .touch-mode .inventory-key-action,
@@ -77,8 +79,45 @@ body.touch-mode.in-world.playing #touch-controls {
 }
 
 .touch-button[hidden] { display: none; }
-.touch-toolbar .touch-button { width: 44px; height: 44px; border-radius: 14px; }
+.touch-toolbar .touch-button,
+.touch-button[data-fullscreen] { width: 44px; height: 44px; border-radius: 14px; }
 #touch-mode { width: 58px; font-size: 12px; }
+
+.touch-mode .home-meta-row { align-items: center; flex-wrap: wrap; }
+#home-fullscreen,
+#pause-fullscreen {
+  flex: none;
+  margin-left: auto;
+  touch-action: manipulation;
+  border-radius: 10px;
+}
+.touch-mode #home-fullscreen:not([hidden]) {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0 12px;
+  gap: 7px;
+  font-size: 12px;
+}
+#fullscreen-hint { font-size: 13px; line-height: 1.45; color: #bad0dd; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  #fullscreen-hint { display: none; }
+}
+#fullscreen-status:not(:empty) {
+  position: fixed;
+  z-index: 30;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, 80vw);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #101f2a;
+  color: #fff0ca;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
 
 .touch-button svg,
 .touch-stick svg,
@@ -335,8 +374,9 @@ body:has(#nova-message.is-visible, #friendly-npc-dialogue:not([hidden])) .touch-
   .touch-mode #nova-message,
   .touch-mode #friendly-npc-dialogue {
     top: calc(var(--safe-top) + 8px);
-    left: calc(50% + 44px);
-    width: min(310px, 100vw - 2 * var(--safe-x) - 272px);
+    /* Reserve 230px for all four controls and 126px for the minimap. */
+    left: calc(50% + 52px);
+    width: min(310px, 100vw - 2 * var(--safe-x) - 356px);
   }
   .touch-mode #friendly-npc-dialogue { line-height: 1.2; }
 }

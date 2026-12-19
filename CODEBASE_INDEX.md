@@ -42,7 +42,7 @@ For project workflow, start with [AGENTS.md](AGENTS.md). Read the current
 | Task | Start here | Related owners or docs |
 | --- | --- | --- |
 | App lifecycle, render loop, input dispatch | [src/main.ts](src/main.ts) | [index.html](index.html), [src/style.css](src/style.css), [docs/architecture.md](docs/architecture.md) |
-| Touch gestures, sticks, mobile HUD | [src/touchControls.ts](src/touchControls.ts) | [src/touchInput.ts](src/touchInput.ts), [src/touchControls.css](src/touchControls.css), [player controls](docs/controls.md#touch-controls), [browser checks](docs/testing.md#touch-play) |
+| Touch gestures, sticks, mobile HUD | [src/touchControls.ts](src/touchControls.ts) | [src/touchInput.ts](src/touchInput.ts), [fullscreen](src/touchFullscreen.ts), [src/touchControls.css](src/touchControls.css), [player controls](docs/controls.md#touch-controls), [browser checks](docs/testing.md#touch-play) |
 | Pause workspace, menu tabs, keyboard focus | [src/menuNavigation.ts](src/menuNavigation.ts) | [index.html](index.html), [src/style.css](src/style.css), [src/main.ts](src/main.ts), [docs/controls.md](docs/controls.md#world-flow) |
 | World streaming, edits, chunk scheduling | [src/world.ts](src/world.ts) | [src/chunk.ts](src/chunk.ts), [src/chunkJobs.ts](src/chunkJobs.ts), [src/chunkProtocol.ts](src/chunkProtocol.ts) |
 | Terrain profiles, trees, world height | [src/terrain.ts](src/terrain.ts) | [src/voxelConstants.ts](src/voxelConstants.ts), [src/blocks.ts](src/blocks.ts), [src/chunkStorage.ts](src/chunkStorage.ts) |
